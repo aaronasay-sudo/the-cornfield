@@ -133,7 +133,7 @@ h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decor
 </section>
 
 <section class="tick pad">
-  <div class="wrap nx">
+  <div class="wrap nx" id="nextup">
     <h2 class="disp">Next up</h2>
     <div class="ev"><b>Wed, Dec. 2</b><span>Men's hoops vs. Ohio State, Big Ten opener</span></div>
     <div class="ev"><b>Thu, Dec. 3 · 7 p.m.</b><span>Volleyball NCAA first round vs. FDU</span></div>
@@ -213,7 +213,8 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const fmt=d=>new Date(d+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
 let pick="All";
 try{const v=localStorage.getItem("hw-sport");if(sports.includes(v))pick=v}catch(e){}
-document.getElementById("board").innerHTML=teams.map(t=>`<div class="tile"><h3 class="disp">${esc(t.s)}</h3><div class="rec"><span class="n disp">${esc(t.rec)}</span>${t.rank?`<span class="rank">${esc(t.rank)}</span>`:""}</div><div class="last">${esc(t.last)}</div></div>`).join("");
+const drawBoard=list=>{document.getElementById("board").innerHTML=list.map(t=>`<div class="tile"><h3 class="disp">${esc(t.s)}</h3><div class="rec"><span class="n disp">${esc(t.rec)}</span>${t.rank?`<span class="rank">${esc(t.rank)}</span>`:""}</div><div class="last">${esc(t.last)}</div></div>`).join("")};
+drawBoard(teams);
 const chips=document.getElementById("chips");
 const q=document.getElementById("q");
 const feed=document.getElementById("feed");
@@ -229,6 +230,37 @@ const draw=()=>{
 chips.addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;pick=b.dataset.s;try{localStorage.setItem("hw-sport",pick)}catch(err){}drawChips();draw()});
 q.addEventListener("input",draw);
 drawChips();draw();
+
+const CT={timeZone:'America/Chicago'};
+const dayOf=d=>new Date(d).toLocaleDateString('en-US',{...CT,weekday:'short',month:'short',day:'numeric'}).replace(/^(\w+), (\w+) /,'$1, $2. ').replace('May.','May');
+const shortDay=d=>new Date(d).toLocaleDateString('en-US',{...CT,month:'short',day:'numeric'}).replace(/^(\w+) /,'$1. ').replace('May.','May');
+const timeOf=d=>new Date(d).toLocaleTimeString('en-US',{...CT,hour:'numeric',minute:'2-digit'}).replace(':00','').replace('AM','a.m.').replace('PM','p.m.');
+const opp=g=>(g.home||g.neutral?'vs. ':'at ')+(g.oppRank?'No. '+g.oppRank+' ':'')+g.opp;
+const okGame=g=>g&&typeof g.date==='string'&&typeof g.opp==='string';
+(async()=>{
+  try{
+    const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),9000);
+    const r=await fetch('/api/scores',{signal:ctrl.signal});clearTimeout(t);
+    if(!r.ok)throw new Error('scores '+r.status);
+    const j=await r.json();
+    const list=(j.teams||[]).filter(x=>x&&sports.includes(x.s)&&x.record);
+    if(list.length<3)return;
+    drawBoard(list.map(x=>{
+      const g=okGame(x.last)&&x.last.us!=null?x.last:null;
+      const nx=okGame(x.next)?x.next:null;
+      let last=g?`${g.won?'W':'L'} ${g.us}-${g.them} ${opp(g)} (${shortDay(g.date)})`:'';
+      if(nx)last+=(last?'. ':'')+`Next: ${opp(nx)} ${new Date(nx.date).toLocaleDateString('en-US',{...CT,weekday:'short'})}.`;
+      else if(x.s==='Football')last+=(last?'. ':'')+'Bowl game to be announced.';
+      return {s:x.s,rec:x.record,rank:x.rank?'No. '+x.rank:'',last};
+    }));
+    const ups=list.filter(x=>okGame(x.next)).map(x=>({s:x.s,g:x.next})).sort((a,b)=>a.g.date.localeCompare(b.g.date)).slice(0,4);
+    const fb=list.find(x=>x.s==='Football');
+    const box=document.getElementById('nextup');
+    const items=ups.map(u=>`<div class="ev"><b>${esc(dayOf(u.g.date))}${u.g.timeValid?' \u00b7 '+esc(timeOf(u.g.date)):''}</b><span>${esc(u.s)} ${esc(opp(u.g))}${u.g.note?', '+esc(u.g.note):''}</span></div>`);
+    if(fb&&!okGame(fb.next)&&items.length<4)items.push('<div class="ev"><b>Bowl game</b><span>Football matchup and date to be announced</span></div>');
+    if(items.length)box.innerHTML='<h2 class="disp">Next up</h2>'+items.join('');
+  }catch(e){}
+})();
 const tb=document.getElementById('themebtn');
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
 const label=()=>tb.setAttribute('aria-label',isDark()?'Switch to light mode':'Switch to dark mode');
