@@ -74,7 +74,7 @@ async function sport({ s, path }) {
   return {
     s,
     record: (overall && overall.summary) || null,
-    rank: (t && t.rank && t.rank < 26 ? t.rank : null) || (next && next.usRank) || (last && last.usRank) || null,
+    rank: (t && t.rank && t.rank < 26 ? t.rank : null) || (next && next.usRank) || null,
     last,
     next
   };
