@@ -46,6 +46,7 @@ function parseEvent(ev) {
     neutral: !!comp.neutralSite,
     opp: (them.team && (them.team.shortDisplayName || them.team.location || them.team.displayName)) || 'TBA',
     oppRank: rankOf(them),
+    usRank: rankOf(us),
     us: scoreOf(us),
     them: scoreOf(them),
     won: us.winner === true,
@@ -73,7 +74,7 @@ async function sport({ s, path }) {
   return {
     s,
     record: (overall && overall.summary) || null,
-    rank: t && t.rank && t.rank < 26 ? t.rank : null,
+    rank: (t && t.rank && t.rank < 26 ? t.rank : null) || (next && next.usRank) || (last && last.usRank) || null,
     last,
     next
   };
