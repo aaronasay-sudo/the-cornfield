@@ -1,0 +1,96 @@
+// Live Husker news for The Cornfield.
+// Pulls recent headlines from Google News RSS, keeps only free (no-paywall) outlets,
+// sorts them by sport, and caches the result at Vercel's edge for 10 minutes.
+
+const FREE = [
+  'huskers.com', 'si.com', 'cornhuskerswire.usatoday.com', 'huskercorner.com',
+  'cornnation.com', '1011now.com', 'ketv.com', 'wowt.com', 'klkntv.com', 'klin.com',
+  'espn.com', 'sports.yahoo.com', 'dailynebraskan.com', 'huskermax.com', 'nebraska.tv',
+  'foxsports.com', 'cbssports.com', 'bigten.org', 'btn.com', 'ncaa.com'
+];
+const BLOCKED = [
+  'omaha.com', 'journalstar.com', 'hailvarsity.com', '247sports.com', 'on3.com',
+  'huskeronline.com', 'theathletic.com', 'nytimes.com'
+];
+const SITES = ['huskers.com', 'si.com', 'cornhuskerswire.usatoday.com', 'huskercorner.com',
+  'cornnation.com', '1011now.com', 'ketv.com', 'wowt.com', 'klkntv.com', 'espn.com',
+  'sports.yahoo.com', 'dailynebraskan.com', 'huskermax.com'];
+const SITE_FILTER = '(' + SITES.map(s => 'site:' + s).join(' OR ') + ')';
+
+const SPORTS = [
+  { s: 'Football', q: 'Nebraska (Huskers OR Cornhuskers) football', drop: /volleyball|basketball|hoops|women's/i },
+  { s: 'Volleyball', q: 'Nebraska Huskers volleyball', drop: /football|basketball|hoops/i },
+  { s: "Men's hoops", q: 'Nebraska Huskers basketball (Hoiberg OR men)', drop: /women|volleyball|football/i }
+];
+
+const MAX_AGE_DAYS = 10;
+
+const decode = s => String(s || '')
+  .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+  .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+  .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, ' ')
+  .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n))
+  .trim();
+
+const tag = (xml, name) => {
+  const m = xml.match(new RegExp('<' + name + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + name + '>'));
+  return m ? decode(m[1]) : '';
+};
+
+const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+const matches = (host, list) => list.some(d => host === d || host.endsWith('.' + d));
+
+async function fetchSport({ s, q, drop }) {
+  const url = 'https://news.google.com/rss/search?q=' +
+    encodeURIComponent(q + ' ' + SITE_FILTER + ' when:' + MAX_AGE_DAYS + 'd') +
+    '&hl=en-US&gl=US&ceid=US:en';
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 6000);
+  try {
+    const r = await fetch(url, { signal: ctrl.signal, headers: { 'user-agent': 'TheCornfield/1.0' } });
+    if (!r.ok) return [];
+    const xml = await r.text();
+    const out = [];
+    for (const chunk of xml.split('<item>').slice(1)) {
+      const item = chunk.split('</item>')[0];
+      const link = tag(item, 'link');
+      const srcMatch = item.match(/<source[^>]*url="([^"]+)"[^>]*>([\s\S]*?)<\/source>/);
+      const srcUrl = srcMatch ? decode(srcMatch[1]) : '';
+      const srcName = srcMatch ? decode(srcMatch[2]) : '';
+      const host = hostOf(srcUrl);
+      if (!host || !matches(host, FREE) || matches(host, BLOCKED)) continue;
+      let title = tag(item, 'title');
+      if (srcName && title.endsWith(' - ' + srcName)) title = title.slice(0, -(srcName.length + 3));
+      if (!title || drop.test(title)) continue;
+      const when = new Date(tag(item, 'pubDate'));
+      if (isNaN(when) || Date.now() - when > MAX_AGE_DAYS * 864e5) continue;
+      if (!link.startsWith('https://')) continue;
+      out.push({ s, h: title, src: srcName || host, u: link, d: when.toISOString(), p: '' });
+    }
+    return out;
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+module.exports = async (req, res) => {
+  const lists = await Promise.all(SPORTS.map(fetchSport));
+  const seen = new Set();
+  const stories = [];
+  for (const list of lists) {
+    let n = 0;
+    for (const x of list.sort((a, b) => b.d.localeCompare(a.d))) {
+      const key = x.h.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      if (seen.has(key) || n >= 14) continue;
+      seen.add(key);
+      stories.push(x);
+      n++;
+    }
+  }
+  stories.sort((a, b) => b.d.localeCompare(a.d));
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 's-maxage=600, stale-while-revalidate=3600');
+  res.status(200).send(JSON.stringify({ updated: new Date().toISOString(), count: stories.length, stories }));
+};
