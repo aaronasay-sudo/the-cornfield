@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Cornfield</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,800;1,900&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE fan page in the Nebraska Athletics game-day style
+   IDEA the official athletics site: black nav, scarlet hero, bold italic condensed caps
+   PICTURE scarlet hero with diagonal stripes holding four team record cards
+   COLOUR scarlet #d00000 dominant, black support, cream #f5f1e7 / lighter cream #fefdfa grounds, gray #c7c8ca rules
+   TYPE Barlow Condensed italic 900 display + Barlow text
+   LAYOUT black bar, scarlet hero with angled bottom edge, black next-up ticker, feed: lead card + list. Phone: stack, cards 2x2 */
+:root{color-scheme:light dark;--bg:light-dark(#fefdfa,#0e0d0d);--ink:light-dark(#111,#f5f1e7);--mute:light-dark(#555,#b9b4ad);--red:#d00000;--redk:light-dark(#d00000,#ff3b3b);--cream:light-dark(#f5f1e7,#1a1818);--card:light-dark(#ffffff,#181616);--rule:light-dark(#c7c8ca,#333);--black:#000}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='34'%3E%3Cpath d='M0 17 Q65 7 130 17 T260 17' fill='none' stroke='%23d00000' stroke-opacity='.06' stroke-width='1.5' stroke-dasharray='4 6'/%3E%3C/svg%3E");color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto}
+.pad{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.disp{font-family:"Barlow Condensed",Impact,sans-serif;font-style:italic;font-weight:900;text-transform:uppercase;line-height:.95}
+.top{background:var(--black);color:#fff}
+.topin{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 18px;min-height:60px;padding-block:10px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand b{font-size:clamp(30px,5vw,40px);letter-spacing:-.01em}
+.brand b span{color:var(--red)}
+.beta{font:700 13px/1 Barlow,sans-serif;background:var(--red);color:#fff;padding:5px 9px;border-radius:3px;transform:skewX(-10deg)}
+.upd{font-size:14px;color:#c7c8ca}
+.hero{position:relative;background:var(--red);color:#fff;padding-block:14px;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='26'%3E%3Cpath d='M0 13 Q50 3 100 13 T200 13' fill='none' stroke='%23000' stroke-opacity='.17' stroke-width='2' stroke-dasharray='6 5'/%3E%3C/svg%3E");pointer-events:none}
+.hero .wrap{position:relative}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile{background:var(--card);color:var(--ink);padding:9px 12px 10px;border-radius:3px;box-shadow:4px 4px 0 rgba(0,0,0,.25);border-top:4px solid var(--black)}
+.tile h3{margin:0 0 2px;font-size:16px}
+.rec{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.rec .n{font-size:clamp(28px,3.4vw,36px);color:var(--redk);font-variant-numeric:tabular-nums}
+.rank{font:700 14px/1 Barlow,sans-serif;background:var(--black);color:#fff;padding:5px 8px;border-radius:3px;white-space:nowrap}
+:root[data-theme=dark] .rank{background:#fff;color:#000}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .rank{background:#fff;color:#000}}
+.last{margin-top:4px;font-size:13.5px;line-height:1.35;color:var(--mute)}
+.tick{background:var(--black);color:#fff;padding-block:12px}
+.nx{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 24px;align-items:baseline}
+.nx h2{font-size:22px;margin:0;color:var(--red);grid-column:1/-1}
+.ev b{font:italic 800 17px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase;white-space:nowrap;margin-right:6px}
+.ev span{color:#c7c8ca;font-size:14.5px}
+main{padding-block:clamp(26px,4vw,48px)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.chip{font:700 16px/1 Barlow,sans-serif;min-height:44px;padding:0 18px;border-radius:3px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.chip:hover{border-color:var(--red);color:var(--redk)}
+.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.chip:focus-visible,#q:focus-visible,a:focus-visible{outline:3px solid var(--redk);outline-offset:2px}
+#q{flex:1 1 220px;max-width:340px;min-height:44px;font:16px Barlow,sans-serif;padding:0 14px;border-radius:3px;border:2px solid var(--rule);background:var(--card);color:var(--ink);margin-left:auto}
+.note{font-size:14px;color:var(--mute);margin:0 0 24px}
+.note b{color:var(--redk)}
+.feed{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:0 36px}
+.lead{grid-row:span 4;align-self:start;background:var(--black);color:#fff;padding:clamp(20px,3vw,32px);border-left:8px solid var(--red)}
+.lead h2{font-size:clamp(32px,3.8vw,46px);margin:12px 0 14px;text-wrap:balance}
+.lead p{font-size:17px;color:#e9e5dc;margin:0}
+.lead .meta{color:#c7c8ca}
+.lead .tag{color:#ff3b3b}
+.item{border-top:2px solid var(--rule);padding:16px 0}
+.item:first-of-type{border-top-color:var(--ink)}
+.item h2{font:700 20px/1.25 Barlow,sans-serif;margin:6px 0;text-wrap:balance}
+.item p{margin:0;color:var(--mute);font-size:15.5px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:14px;color:var(--mute)}
+.tag{font:italic 800 16px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--redk)}
+.go{display:inline-flex;align-items:center;min-height:44px;margin-top:16px;padding:0 18px;background:var(--red);color:#fff;font:italic 800 19px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;text-decoration:none;border-radius:3px}
+.go:hover{background:#a80000}
+h2 a{text-decoration:none}
+h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px}
+.empty{padding:28px 0;color:var(--mute)}
+.src{padding-block:0 28px}
+.src details{border-top:4px solid var(--ink);padding-top:12px}
+.src summary{font-size:24px;cursor:pointer;min-height:44px;display:flex;align-items:center;list-style:none}
+.src summary::-webkit-details-marker{display:none}
+.src summary::after{content:"+";margin-left:10px;color:var(--redk)}
+.src details[open] summary::after{content:"\2013"}
+.src summary:focus-visible{outline:3px solid var(--redk);outline-offset:2px}
+.srcgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 28px;padding:6px 0 4px}
+.srcgrid h3{margin:0 0 2px;font:700 15px/1.3 Barlow,sans-serif;color:var(--redk)}
+.srcgrid p{margin:0;font-size:15px}
+.srcgrid .out h3{color:var(--mute)}
+.srcgrid .out p{color:var(--mute)}
+:root[data-theme=dark] body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='34'%3E%3Cpath d='M0 17 Q65 7 130 17 T260 17' fill='none' stroke='%23f5f1e7' stroke-opacity='.05' stroke-width='1.5' stroke-dasharray='4 6'/%3E%3C/svg%3E")}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='34'%3E%3Cpath d='M0 17 Q65 7 130 17 T260 17' fill='none' stroke='%23f5f1e7' stroke-opacity='.05' stroke-width='1.5' stroke-dasharray='4 6'/%3E%3C/svg%3E")}}
+.plains{display:block;width:100%;height:clamp(70px,9vw,120px);margin-bottom:-1px}
+.plains .h1{fill:color-mix(in srgb,var(--ink) 6%,var(--cream))}
+.plains .h2{fill:color-mix(in srgb,var(--ink) 12%,var(--cream))}
+.plains .h3{fill:var(--cream)}
+.plains .r{fill:none;stroke:var(--red);stroke-opacity:.55;stroke-width:2;stroke-dasharray:3 7}
+.foot{background:var(--cream);color:var(--mute);font-size:14px;padding-block:22px}
+@media(max-width:760px){.feed{grid-template-columns:minmax(0,1fr)}.lead{grid-row:auto;margin-bottom:8px}}
+@media(max-width:600px){.nx{grid-template-columns:minmax(0,1fr);gap:3px}#q{max-width:none;margin-left:0}.last{display:none}.board{gap:8px}.tile{padding:8px 9px 9px}.tile h3{font-size:14px}.rec .n{font-size:26px}.rank{font-size:12px;padding:4px 6px}.topin{min-height:52px}.upd{width:100%;font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.tile{animation:up .4s ease both}.tile:nth-child(2){animation-delay:.05s}.tile:nth-child(3){animation-delay:.1s}.tile:nth-child(4){animation-delay:.15s}@keyframes up{from{opacity:0;transform:translateY(10px)}}}
+</style>
+</head>
+<body>
+<header class="top pad">
+  <div class="wrap topin">
+    <div class="brand">
+      <b class="disp">The <span>Cornfield</span></b><span class="beta">Beta</span></div>
+    <div class="upd">Updated Monday, Nov. 30, 2026, 6:30 p.m.</div>
+  </div>
+</header>
+
+<section class="hero pad" aria-label="Scoreboard">
+  <div class="wrap">
+    <div class="board" id="board"></div>
+  </div>
+</section>
+
+<section class="tick pad">
+  <div class="wrap nx">
+    <h2 class="disp">Next up</h2>
+    <div class="ev"><b>Wed, Dec. 2</b><span>Men's hoops vs. Ohio State, Big Ten opener</span></div>
+    <div class="ev"><b>Thu, Dec. 3 · 7 p.m.</b><span>Volleyball NCAA first round vs. FDU</span></div>
+    <div class="ev"><b>Sat, Dec. 5</b><span>Men's hoops at Creighton</span></div>
+    <div class="ev"><b>Sun, Dec. 6</b><span>Football bowl announcement expected</span></div>
+  </div>
+</section>
+
+<main class="pad">
+  <div class="wrap">
+    <div class="ctl" role="toolbar" aria-label="Filter stories">
+      <div id="chips" style="display:contents"></div>
+      <input id="q" type="search" placeholder="Search stories" aria-label="Search stories">
+    </div>
+    <p class="note"><b>Free to read.</b> Every story links to an outlet with no paywall.</p>
+    <div class="feed" id="feed"></div>
+  </div>
+</main>
+
+<section class="src pad">
+  <div class="wrap">
+    <details>
+      <summary class="disp">Where the stories come from</summary>
+      <div class="srcgrid">
+        <div><h3>Official</h3><p>Huskers.com</p></div>
+        <div><h3>TV and radio</h3><p>10/11 NOW (KOLN), KETV, WOWT, KLKN-TV, KLIN</p></div>
+        <div><h3>Husker sites</h3><p>Nebraska on SI and HuskerMax, Cornhuskers Wire, Husker Corner, Corn Nation</p></div>
+        <div><h3>National and student</h3><p>ESPN, Yahoo Sports, Daily Nebraskan</p></div>
+        <div class="out"><h3>Left out (paywall)</h3><p>Omaha World-Herald, Lincoln Journal Star, Hail Varsity, 247Sports, On3</p></div>
+      </div>
+    </details>
+  </div>
+</section>
+
+<svg class="plains" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
+  <path class="h1" d="M0 62 C180 34 380 58 600 44 S1000 24 1200 50 V120 H0Z"/>
+  <path class="r" vector-effect="non-scaling-stroke" d="M0 70 C180 44 380 66 600 53 S1000 34 1200 58"/>
+  <path class="h2" d="M0 84 C240 60 460 84 720 72 S1060 64 1200 76 V120 H0Z"/>
+  <path class="r" vector-effect="non-scaling-stroke" d="M0 92 C240 70 460 92 720 81 S1060 73 1200 85"/>
+  <path class="h3" d="M0 104 C300 90 620 110 900 98 S1140 94 1200 100 V120 H0Z"/>
+</svg>
+<footer class="foot pad"><div class="wrap">The Cornfield beta. Summaries are written for this page; tap through to read each full story. Not affiliated with Nebraska Athletics.</div></footer>
+
+<script>
+{
+const teams=[
+  {s:"Football",rec:"7-5",rank:"",last:"Bowl assignment expected Sun., Dec. 6. Lost 31-7 at No. 13 Iowa."},
+  {s:"Volleyball",rec:"31-0",rank:"No. 1 seed",last:"NCAA opener Thu. vs. FDU at John Cook Arena."},
+  {s:"Men's hoops",rec:"7-0",rank:"No. 18",last:"Big Ten opener Wed. vs. Ohio State."}
+];
+const stories=[
+  {s:"Men's hoops",d:"2026-11-30",src:"Huskers.com",free:true,u:"https://huskers.com/news/2026/11/30/no-18-nebraska-opens-big-ten-action-vs-ohio-state",h:"No. 18 Nebraska opens Big Ten play vs. Ohio State",p:"The official preview for Wednesday. Nebraska leads the Big Ten in field goal defense, holding teams to about 37 percent, and ranks second in the league in steals."},
+  {s:"Volleyball",d:"2026-11-29",src:"Huskers.com",free:true,u:"https://huskers.com/news/2026/11/29/huskers-tabbed-no-1-overall-seed-for-ncaa-tournament",h:"Huskers tabbed No. 1 overall seed for NCAA Tournament",p:"Nebraska's 45th straight NCAA trip opens Thursday at 7 p.m. at John Cook Arena against NEC champ FDU, right after the 4:30 p.m. South Dakota State vs. Miami match."},
+  {s:"Volleyball",d:"2026-11-28",src:"KLKN-TV",free:true,u:"https://www.klkntv.com/harper-murray-elects-to-stay-for-fifth-year-to-play-2027-season-for-nebraska/",h:"Harper Murray will stay for a fifth year in 2027",p:"The star outside hitter announced she's coming back. She has nearly 350 kills this season while hitting .287."},
+  {s:"Volleyball",d:"2026-11-30",src:"Corn Nation",free:true,u:"https://www.cornnation.com/volleyball/106471/corn-flakes-husker-volleyball-is-1-seed-and-harper-murray-will-be-back-in-2027",h:"Corn Flakes: Volleyball is the No. 1 seed and Murray is back",p:"Corn Nation's daily link roundup, led by the NCAA bracket and Murray's return, with plenty of football fallout from Iowa."},
+  {s:"Football",d:"2026-11-29",src:"KETV",free:true,u:"https://www.ketv.com/article/two-minute-drill-callahan-kendeigh-analyze-huskers-31-7-loss-to-iowa/74558775",h:"Two-Minute Drill: Play-action and punt returns hurt Nebraska at Iowa",p:"Sean Callahan and Andy Kendeigh break down the loss. Iowa kept Anthony Colandrea from running, and Callahan said Nebraska needed 50 to 60 rushing yards from its quarterback to win."},
+  {s:"Football",d:"2026-11-30",src:"Cornhuskers Wire",free:true,u:"https://sports.yahoo.com/college-football/articles/report-card-nebraska-blowout-loss-090447453.html",h:"Report card for Nebraska's blowout loss to Iowa",p:"Position-by-position grades from Kinnick. One takeaway: the backs behind Jamal Rule barely touched the ball."},
+  {s:"Football",d:"2026-11-27",src:"Huskers.com",free:true,u:"https://huskers.com/news/2026/11/27/fb-vs-iowa-recap",h:"Official recap: Huskers fall to No. 13 Iowa",p:"Jamal Rule ran for 106 yards and Nebraska's only touchdown, Luke Lindenmeyer caught six passes, and Danny Odem III led the defense with 10 tackles."},
+  {s:"Football",d:"2026-11-27",src:"Daily Nebraskan",free:true,u:"https://www.dailynebraskan.com/gallery/gallery-nebraska-football-vs-iowa/collection_6e6c1bca-d543-4f84-a47c-7627d521c8cf.html",h:"Photo gallery: Nebraska football at Iowa",p:"The UNL student paper's photos from Black Friday at Kinnick Stadium."},
+  {s:"Football",d:"2026-11-30",src:"10/11 NOW",free:true,u:"https://1011now.com/2026/11/30/exploring-nebraskas-bowl-possibilities",h:"Exploring Nebraska's bowl possibilities",p:"The 7-5 Huskers are headed to a third straight bowl, and projections are all over the map. The official announcement is expected Sunday, Dec. 6."},
+  {s:"Men's hoops",d:"2026-11-30",src:"Nebraska on SI",free:true,u:"https://www.si.com/college/nebraska/basketball/husker-men-continue-climbing-ap-poll-01m8prk4gb30",h:"Nebraska men climb to No. 18 in the AP poll",p:"The 7-0 Huskers jumped three spots. Big Ten play opens Wednesday at home against Ohio State, then it's a Saturday trip to Creighton."},
+  {s:"Volleyball",d:"2026-11-30",src:"Nebraska on SI",free:true,u:"https://www.si.com/college/nebraska/volleyball/three-takeaways-from-nebraska-volleyball-s-bracket-in-the-2026-ncaa-tournament",h:"Three takeaways from Nebraska volleyball's NCAA bracket",p:"A first-ever meeting with Fairleigh Dickinson, then likely rematches with familiar teams. Prediction models make the Huskers the heaviest favorite in the field."},
+  {s:"Volleyball",d:"2026-11-30",src:"Husker Corner",free:true,u:"https://huskercorner.com/nebraska-volleyball-fairleigh-dickinson-fdu-ncaa-tournament-first-round-scouting-report",h:"What Nebraska needs to know about first-round foe FDU",p:"A scouting report on the NEC champion Knights, who have never faced Nebraska and could make things tricky on defense if the Huskers get loose."},
+  {s:"Football",d:"2026-11-30",src:"Yahoo Sports",free:true,u:"https://sports.yahoo.com/college-football/articles/2026-nebraska-football-season-success-155717298.html",h:"Was the 2026 Nebraska football season a success?",p:"A look at a year with a third straight bowl and the end of the long skid against ranked teams, but also a four-game losing streak and a flat finish at Iowa."},
+  {s:"Football",d:"2026-11-30",src:"Nebraska on SI",free:true,u:"https://www.si.com/college/nebraska/football/nebraska-football-s-2026-mvps-best-wins-and-squandered-opportunities",h:"Nebraska football's 2026 MVPs, best wins and missed chances",p:"The defense finished third nationally on third downs and top 15 in total, rushing and scoring defense. Penalties and late-game execution remained the problem."},
+  {s:"Football",d:"2026-11-30",src:"Nebraska on SI",free:true,u:"https://www.si.com/college/nebraska/football/dave-feit-how-can-nebraska-athletics-fix-its-iowa-problem-01m8m2fn7cqv",h:"Dave Feit: How can Nebraska fix its Iowa problem?",p:"Feit argues Rhule will be back in 2027 but that next season is playoff-or-bust, and expects at least one new coordinator this offseason."},
+  {s:"Football",d:"2026-11-29",src:"Yahoo Sports",free:true,u:"https://sports.yahoo.com/college-football/articles/nebraska-football-coaching-staff-tracker-113000011.html",h:"Coaching staff tracker: the offensive coordinator search",p:"Rhule is hiring his third offensive coordinator in Lincoln after letting Dana Holgorsen go nine games into the season. This tracker follows the search and other staff moves."},
+  {s:"Volleyball",d:"2026-11-29",src:"KETV",free:true,u:"https://www.ketv.com/article/nebraska-2026-ncaa-volleyball-tournament/74543935",h:"Nebraska is the No. 1 overall seed, opens with FDU",p:"The Huskers went 31-0 and 17-0 in the Big Ten, the fifth undefeated season in program history, and won the first-ever Big Ten tournament."},
+  {s:"Football",d:"2026-11-30",src:"Husker Corner",free:true,u:"https://huskercorner.com/nebraska-football-bowl-projections-2026-scott-frost-ucf-iowa-state-cactus-bowl",h:"Bowl projections could set up a reunion with Scott Frost",p:"Several projections put Nebraska in a matchup with its former coach, now at UCF, as the Huskers head to a third straight bowl."},
+  {s:"Football",d:"2026-11-29",src:"Yahoo Sports",free:true,u:"https://sports.yahoo.com/college-football/articles/morning-lesson-learned-again-until-153421957.html",h:"The Morning After: Until Nebraska hits explosive plays, Iowa keeps winning",p:"Five takeaways from Kinnick, where Nebraska's season again ended with a Black Friday loss. The big one: Rhule needs an offensive coordinator who can produce chunk plays."},
+  {s:"Football",d:"2026-11-27",src:"ESPN (AP)",free:true,u:"https://www.espn.com/college-football/recap/_/gameId/401858536",h:"No. 13 Iowa 31, No. 25 Nebraska 7",p:"Hank Brown accounted for four touchdowns. Iowa outgained Nebraska 329-260, the first team to do that this season, and has now won 11 of the last 12 in the series."},
+  {s:"Men's hoops",d:"2026-11-26",src:"Nebraska on SI",free:true,u:"https://www.si.com/college/nebraska/basketball/huskers-feast-on-jaguars-to-close-november-unbeaten-2026",h:"Huskers feast on Southern to close November unbeaten",p:"A big first-half run carried Nebraska to a 101-72 win. Braden Frager and Pryce Sandfort scored 20 apiece, and the non-conference win streak is now 31."},
+  {s:"Men's hoops",d:"2026-11-23",src:"Nebraska on SI",free:true,u:"https://www.si.com/college/nebraska/basketball/what-we-learned-huskers-men-beat-butler-01m82bn1m6am",h:"Three things we learned in the narrow win over Butler",p:"Down five at the half in Chicago, Nebraska rallied and Cale Jacobsen won it 76-74 with a pump-fake layup at 0.4 seconds."}
+].filter(x=>x.free);
+const sports=["All","Football","Volleyball","Men's hoops"];
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=d=>new Date(d+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+let pick="All";
+try{const v=localStorage.getItem("hw-sport");if(sports.includes(v))pick=v}catch(e){}
+document.getElementById("board").innerHTML=teams.map(t=>`<div class="tile"><h3 class="disp">${esc(t.s)}</h3><div class="rec"><span class="n disp">${esc(t.rec)}</span>${t.rank?`<span class="rank">${esc(t.rank)}</span>`:""}</div><div class="last">${esc(t.last)}</div></div>`).join("");
+const chips=document.getElementById("chips");
+const q=document.getElementById("q");
+const feed=document.getElementById("feed");
+const drawChips=()=>{chips.innerHTML=sports.map(s=>`<button class="chip" type="button" id="chip-${s.replace(/\W+/g,"-").toLowerCase()}" data-s="${esc(s)}" aria-pressed="${s===pick}">${esc(s)}</button>`).join("")};
+const card=(x,lead)=>`<article class="${lead?"lead":"item"}"><div class="meta"><span class="tag">${esc(x.s)}</span><span>${esc(x.src)}</span><span>${esc(fmt(x.d))}</span></div><h2${lead?' class="disp"':""}><a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.h)}</a></h2><p>${esc(x.p)}</p>${lead?`<a class="go" href="${esc(x.u)}" target="_blank" rel="noopener">Read the story</a>`:""}</article>`;
+const draw=()=>{
+  const t=q.value.trim().toLowerCase();
+  const list=stories.filter(x=>(pick==="All"||x.s===pick)&&(!t||(x.h+" "+x.p+" "+x.src).toLowerCase().includes(t)));
+  const lead=list[0];
+  const rest=list.slice(1).sort((a,b)=>b.d.localeCompare(a.d));
+  feed.innerHTML=lead?card(lead,true)+rest.map(x=>card(x,false)).join(""):`<div class="empty">No stories match. Try another sport or search.</div>`;
+};
+chips.addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;pick=b.dataset.s;try{localStorage.setItem("hw-sport",pick)}catch(err){}drawChips();draw()});
+q.addEventListener("input",draw);
+drawChips();draw();
+}
+</script>
+</body>
+</html>
