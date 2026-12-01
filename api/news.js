@@ -37,7 +37,7 @@ function classify(title, fallback) {
   if (HOOPS.test(title)) return /women/i.test(title) ? null : "Men's hoops";
   if (VOLLEY.test(title)) return 'Volleyball';
   if (FOOTBALL.test(title)) return 'Football';
-  return fallback;
+  return null; // headline doesn't clearly name a sport we cover: skip it
 }
 
 const decode = s => String(s || '')
@@ -76,7 +76,7 @@ async function fetchSport({ s, q, drop }) {
       if (!host || !matches(host, FREE) || matches(host, BLOCKED)) continue;
       let title = tag(item, 'title');
       if (srcName && title.endsWith(' - ' + srcName)) title = title.slice(0, -(srcName.length + 3));
-      if (!title) continue;
+      if (!title || /\.(pdf|docx?|xlsx?)$/i.test(title)) continue;
       const sport = classify(title, drop.test(title) ? null : s);
       if (!sport) continue;
       const when = new Date(tag(item, 'pubDate'));
