@@ -32,6 +32,11 @@ const HOOPS = /basketball|hoops|hoiberg|nebrasketball|pinnacle bank arena/i;
 const VOLLEY = /volleyball|busboom|harper murray|john cook arena|bob devaney/i;
 const FOOTBALL = /football|rhule|bowl|kinnick|coordinator|recruit|commit|portal|raiola|colandrea|blackshirt|memorial stadium|signing day/i;
 
+// Husker-only outlets are always on topic; for general outlets the headline must be about Nebraska.
+const HUSKER_SITES = ['huskers.com', 'cornnation.com', 'huskercorner.com', 'cornhuskerswire.usatoday.com', 'dailynebraskan.com', 'huskermax.com'];
+const NEBRASKA = /nebraska|husker|cornhusker|big red|nebrasketball|rhule|hoiberg|busboom|harper murray|raiola|memorial stadium|john cook arena/i;
+const OFF_TOPIC = /high school|prep football|state rankings/i;
+
 function classify(title, fallback) {
   if (OTHER.test(title) || WOMENS_HOOPS.test(title)) return null;
   if (HOOPS.test(title)) return /women/i.test(title) ? null : "Men's hoops";
@@ -76,7 +81,8 @@ async function fetchSport({ s, q, drop }) {
       if (!host || !matches(host, FREE) || matches(host, BLOCKED)) continue;
       let title = tag(item, 'title');
       if (srcName && title.endsWith(' - ' + srcName)) title = title.slice(0, -(srcName.length + 3));
-      if (!title || /\.(pdf|docx?|xlsx?)$/i.test(title)) continue;
+      if (!title || /\.(pdf|docx?|xlsx?)$/i.test(title) || OFF_TOPIC.test(title)) continue;
+      if (!matches(host, HUSKER_SITES) && !NEBRASKA.test(title)) continue;
       const sport = classify(title, drop.test(title) ? null : s);
       if (!sport) continue;
       const when = new Date(tag(item, 'pubDate'));
