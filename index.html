@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Cornfield</title>
+<script>try{var t=localStorage.getItem("cf-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,800;1,900&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -31,6 +32,16 @@ a{color:inherit}
 .brand b span{color:var(--red)}
 .beta{font:700 13px/1 Barlow,sans-serif;background:var(--red);color:#fff;padding:5px 9px;border-radius:3px;transform:skewX(-10deg)}
 .upd{font-size:14px;color:#c7c8ca}
+.tright{display:flex;align-items:center;gap:12px;flex-direction:row-reverse}
+.themebtn{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;border:1.5px solid #3a3637;background:transparent;color:#fff;cursor:pointer}
+.themebtn:hover{border-color:var(--red)}
+.themebtn:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.themebtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.themebtn .i-moon{fill:currentColor;stroke:none}
+.themebtn .i-sun{display:none}
+:root[data-theme=dark] .themebtn .i-sun{display:block}
+:root[data-theme=dark] .themebtn .i-moon{display:none}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .themebtn .i-sun{display:block}:root:not([data-theme=light]) .themebtn .i-moon{display:none}}
 .hero{position:relative;background:var(--red);color:#fff;padding-block:14px;overflow:hidden}
 .hero::before{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='26'%3E%3Cpath d='M0 13 Q50 3 100 13 T200 13' fill='none' stroke='%23000' stroke-opacity='.17' stroke-width='2' stroke-dasharray='6 5'/%3E%3C/svg%3E");pointer-events:none}
 .hero .wrap{position:relative}
@@ -67,6 +78,7 @@ main{padding-block:clamp(26px,4vw,48px)}
 .item:first-of-type{border-top-color:var(--ink)}
 .item h2{font:700 20px/1.25 Barlow,sans-serif;margin:6px 0;text-wrap:balance}
 .item p{margin:0;color:var(--mute);font-size:15.5px}
+.item p:empty,.lead p:empty{display:none}
 .meta{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:14px;color:var(--mute)}
 .tag{font:italic 800 16px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--redk)}
 .go{display:inline-flex;align-items:center;min-height:44px;margin-top:16px;padding:0 18px;background:var(--red);color:#fff;font:italic 800 19px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;text-decoration:none;border-radius:3px}
@@ -95,7 +107,7 @@ h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decor
 .plains .r{fill:none;stroke:var(--red);stroke-opacity:.55;stroke-width:2;stroke-dasharray:3 7}
 .foot{background:var(--cream);color:var(--mute);font-size:14px;padding-block:22px}
 @media(max-width:760px){.feed{grid-template-columns:minmax(0,1fr)}.lead{grid-row:auto;margin-bottom:8px}}
-@media(max-width:600px){.nx{grid-template-columns:minmax(0,1fr);gap:3px}#q{max-width:none;margin-left:0}.last{display:none}.board{gap:8px}.tile{padding:8px 9px 9px}.tile h3{font-size:14px}.rec .n{font-size:26px}.rank{font-size:12px;padding:4px 6px}.topin{min-height:52px}.upd{width:100%;font-size:13px}}
+@media(max-width:600px){.nx{grid-template-columns:minmax(0,1fr);gap:3px}#q{max-width:none;margin-left:0}.last{display:none}.board{gap:8px}.tile{padding:8px 9px 9px}.tile h3{font-size:14px}.rec .n{font-size:26px}.rank{font-size:12px;padding:4px 6px}.topin{min-height:52px}.tright{width:100%;justify-content:space-between}.upd{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.tile{animation:up .4s ease both}.tile:nth-child(2){animation-delay:.05s}.tile:nth-child(3){animation-delay:.1s}.tile:nth-child(4){animation-delay:.15s}@keyframes up{from{opacity:0;transform:translateY(10px)}}}
 </style>
 </head>
@@ -104,7 +116,13 @@ h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decor
   <div class="wrap topin">
     <div class="brand">
       <b class="disp">The <span>Cornfield</span></b><span class="beta">Beta</span></div>
+    <div class="tright">
+    <button class="themebtn" id="themebtn" type="button" aria-label="Switch to dark mode">
+      <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+    </button>
     <div class="upd">Updated Monday, Nov. 30, 2026, 6:30 p.m.</div>
+    </div>
   </div>
 </header>
 
@@ -157,7 +175,7 @@ h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decor
   <path class="r" vector-effect="non-scaling-stroke" d="M0 92 C240 70 460 92 720 81 S1060 73 1200 85"/>
   <path class="h3" d="M0 104 C300 90 620 110 900 98 S1140 94 1200 100 V120 H0Z"/>
 </svg>
-<footer class="foot pad"><div class="wrap">The Cornfield beta. Summaries are written for this page; tap through to read each full story. Not affiliated with Nebraska Athletics.</div></footer>
+<footer class="foot pad"><div class="wrap">The Cornfield beta. Headlines refresh each time the page opens, from free outlets only; tap through to read each full story. Not affiliated with Nebraska Athletics.</div></footer>
 
 <script>
 {
@@ -211,6 +229,29 @@ const draw=()=>{
 chips.addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;pick=b.dataset.s;try{localStorage.setItem("hw-sport",pick)}catch(err){}drawChips();draw()});
 q.addEventListener("input",draw);
 drawChips();draw();
+const tb=document.getElementById('themebtn');
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+const label=()=>tb.setAttribute('aria-label',isDark()?'Switch to light mode':'Switch to dark mode');
+label();
+tb.addEventListener('click',()=>{const next=isDark()?'light':'dark';document.documentElement.dataset.theme=next;try{localStorage.setItem('cf-theme',next)}catch(e){}label()});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',label);
+const upd=document.querySelector('.upd');
+const saved=upd.textContent;
+const okStory=x=>x&&typeof x.h==='string'&&typeof x.u==='string'&&x.u.startsWith('https://')&&sports.includes(x.s)&&x.s!=='All'&&/^\d{4}-\d{2}-\d{2}/.test(x.d||'');
+const stamp=d=>new Date(d).toLocaleString('en-US',{weekday:'long',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+(async()=>{
+  upd.textContent='Checking for new stories\u2026';
+  try{
+    const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),9000);
+    const r=await fetch('/api/news',{signal:ctrl.signal,headers:{accept:'application/json'}});
+    clearTimeout(t);
+    if(!r.ok)throw new Error('feed '+r.status);
+    const j=await r.json();
+    const fresh=(j.stories||[]).filter(okStory).map(x=>({s:x.s,d:x.d.slice(0,10),src:String(x.src||''),u:x.u,h:x.h,p:String(x.p||'')}));
+    if(fresh.length>=3){stories.splice(0,stories.length,...fresh);draw();upd.textContent='Live \u00b7 updated '+stamp(j.updated||Date.now());}
+    else upd.textContent=saved;
+  }catch(e){upd.textContent=saved;}
+})();
 }
 </script>
 </body>

@@ -25,6 +25,21 @@ const SPORTS = [
 
 const MAX_AGE_DAYS = 10;
 
+// Decide the sport from the headline itself; the search it came from is only a fallback.
+const OTHER = /wrestl|softball|baseball|soccer|golf|track and field|cross country|swim|diving|gymnast|bowling|tennis|rifle|beach volleyball/i;
+const WOMENS_HOOPS = /women'?s (basketball|hoops)|amy williams|natalie potts|britt prince|logan nissley|jessica petrie/i;
+const HOOPS = /basketball|hoops|hoiberg|nebrasketball|pinnacle bank arena/i;
+const VOLLEY = /volleyball|busboom|harper murray|john cook arena|bob devaney/i;
+const FOOTBALL = /football|rhule|bowl|kinnick|coordinator|recruit|commit|portal|raiola|colandrea|blackshirt|memorial stadium|signing day/i;
+
+function classify(title, fallback) {
+  if (OTHER.test(title) || WOMENS_HOOPS.test(title)) return null;
+  if (HOOPS.test(title)) return /women/i.test(title) ? null : "Men's hoops";
+  if (VOLLEY.test(title)) return 'Volleyball';
+  if (FOOTBALL.test(title)) return 'Football';
+  return fallback;
+}
+
 const decode = s => String(s || '')
   .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
   .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
@@ -61,11 +76,13 @@ async function fetchSport({ s, q, drop }) {
       if (!host || !matches(host, FREE) || matches(host, BLOCKED)) continue;
       let title = tag(item, 'title');
       if (srcName && title.endsWith(' - ' + srcName)) title = title.slice(0, -(srcName.length + 3));
-      if (!title || drop.test(title)) continue;
+      if (!title) continue;
+      const sport = classify(title, drop.test(title) ? null : s);
+      if (!sport) continue;
       const when = new Date(tag(item, 'pubDate'));
       if (isNaN(when) || Date.now() - when > MAX_AGE_DAYS * 864e5) continue;
       if (!link.startsWith('https://')) continue;
-      out.push({ s, h: title, src: srcName || host, u: link, d: when.toISOString(), p: '' });
+      out.push({ s: sport, h: title, src: srcName || host, u: link, d: when.toISOString(), p: '' });
     }
     return out;
   } catch {
