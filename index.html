@@ -96,13 +96,21 @@ main{padding-block:clamp(26px,4vw,48px)}
 h2 a{text-decoration:none}
 h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px}
 .empty{padding:28px 0;color:var(--mute)}
+.views{background:var(--bg);border-bottom:2px solid var(--rule);position:sticky;top:0;z-index:5}
+.seg{display:flex;gap:4px}
+.vtab{font:italic 900 22px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;min-height:52px;padding:0 18px;border:0;border-bottom:4px solid transparent;margin-bottom:-2px;background:transparent;color:var(--mute);cursor:pointer}
+.vtab:hover{color:var(--ink)}
+.vtab[aria-selected=true]{color:var(--redk);border-bottom-color:var(--red)}
+.vtab:focus-visible{outline:3px solid var(--redk);outline-offset:-3px}
+[data-view=news] .beat,[data-view=beat] #newsview{display:none}
+[data-view=beat] .beat{padding-block:clamp(22px,4vw,40px)}
+[data-view=beat] .beat h2{border-top:0;padding-top:0}
+.beat .empty{grid-column:1/-1}
 .beat{padding-block:0 clamp(26px,4vw,44px)}
 .beat[hidden]{display:none}
 .beat h2{font-size:clamp(26px,3vw,32px);margin:0 0 4px;border-top:4px solid var(--ink);padding-top:12px}
 .beat .note{margin-bottom:16px}
-.swipe{display:none}@media(max-width:700px){.swipe{display:inline}}
 .posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
-@media(max-width:700px){.posts{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:84%;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin-inline:calc(-1*max(5vw,16px));padding-inline:max(5vw,16px);scroll-padding-inline:max(5vw,16px)}.post{scroll-snap-align:start}}
 .post{display:flex;flex-direction:column;gap:8px;background:var(--card);border:2px solid var(--rule);border-left:6px solid var(--red);border-radius:3px;padding:14px 16px}
 .who{display:flex;align-items:center;gap:10px;min-width:0}
 .who img,.who .av{width:36px;height:36px;border-radius:50%;flex:none;background:var(--cream);object-fit:cover}
@@ -174,7 +182,14 @@ h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decor
   </div>
 </section>
 
-<main class="pad">
+<nav class="views pad" aria-label="Choose a view">
+  <div class="wrap seg" role="tablist">
+    <button class="vtab" type="button" role="tab" id="tab-news" data-v="news" aria-controls="newsview">News</button>
+    <button class="vtab" type="button" role="tab" id="tab-beat" data-v="beat" aria-controls="beat">The Beat</button>
+  </div>
+</nav>
+
+<main class="pad" id="newsview">
   <div class="wrap">
     <div class="ctl" role="toolbar" aria-label="Filter stories">
       <div id="chips" style="display:contents"></div>
@@ -185,11 +200,11 @@ h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decor
   </div>
 </main>
 
-<section class="beat pad" id="beat" hidden aria-labelledby="beat-h">
+<section class="beat pad" id="beat" aria-labelledby="beat-h">
   <div class="wrap">
     <h2 class="disp" id="beat-h">From the beat</h2>
-    <p class="note">Recent Bluesky posts from Husker writers and outlets. Links to paywalled stories are marked.<span class="swipe"> Swipe for more.</span></p>
-    <div class="posts" id="posts"></div>
+    <p class="note">Recent Bluesky posts from Husker writers and outlets. Links to paywalled stories are marked.</p>
+    <div class="posts" id="posts"><p class="empty">Loading posts…</p></div>
   </div>
 </section>
 
@@ -311,6 +326,13 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden){hiddenAt=Date.now();return}
   if(hiddenAt&&Date.now()-hiddenAt>15*6e4)location.reload();
 });
+// News / The Beat view switch (remembered on this device)
+const vtabs=[...document.querySelectorAll('.vtab')];
+const setView=v=>{document.documentElement.dataset.view=v;vtabs.forEach(t=>t.setAttribute('aria-selected',String(t.dataset.v===v)));try{localStorage.setItem('cf-view',v)}catch(e){}};
+let startView='news';try{if(localStorage.getItem('cf-view')==='beat')startView='beat'}catch(e){}
+setView(startView);
+const vnav=document.querySelector('.views');
+vtabs.forEach(t=>t.addEventListener('click',()=>{setView(t.dataset.v);const y=vnav.getBoundingClientRect().top+scrollY;if(scrollY>y)window.scrollTo({top:y})}));
 const tb=document.getElementById('themebtn');
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
 const label=()=>tb.setAttribute('aria-label',isDark()?'Switch to light mode':'Switch to dark mode');
@@ -341,16 +363,15 @@ const stamp=d=>new Date(d).toLocaleString('en-US',{weekday:'long',month:'short',
   try{
     const ctrl=new AbortController(),t=setTimeout(()=>ctrl.abort(),9000);
     const r=await fetch('/api/beat',{signal:ctrl.signal});clearTimeout(t);
-    if(!r.ok)return;
+    if(!r.ok)throw new Error("beat "+r.status);
     const j=await r.json();
-    if(!j.posts||!j.posts.length)return;
+    if(!j.posts||!j.posts.length){list.innerHTML='<p class="empty">No new posts from the beat in the last few days.</p>';return;}
     list.innerHTML=j.posts.map(p=>{
       const av=/^https:\/\//.test(p.avatar)?`<img src="${esc(p.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<span class="av"></span>';
       const lk=p.link?(p.link.paid?`<div class="lk">Links to a paywalled story${p.link.t?': '+esc(p.link.t):''}</div>`:`<div class="lk"><a href="${esc(p.link.u)}" target="_blank" rel="noopener">${esc(p.link.t||'Read the story')}</a></div>`):'';
       return `<article class="post"><div class="who">${av}<div><b>${esc(p.name)}</b><span>${ago(p.d)}</span></div></div><p>${esc(p.text)}</p>${lk}<a class="pv" href="${esc(p.u)}" target="_blank" rel="noopener">View on Bluesky</a></article>`;
     }).join('');
-    box.hidden=false;
-  }catch(e){}
+  }catch(e){list.innerHTML='<p class="empty">Couldn\u2019t load posts right now. Try refreshing.</p>';}
 })();
 }
 </script>
