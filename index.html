@@ -41,6 +41,9 @@ a{color:inherit}
 .beta{font:700 13px/1 Barlow,sans-serif;background:var(--red);color:#fff;padding:5px 9px;border-radius:3px;transform:skewX(-10deg)}
 .upd{font-size:14px;color:#c7c8ca}
 .tright{display:flex;align-items:center;gap:12px;flex-direction:row-reverse}
+.ptr{position:fixed;left:50%;top:0;z-index:20;width:44px;height:44px;margin-left:-22px;border-radius:50%;background:var(--red);border:2px solid #fff;color:#fff;display:grid;place-items:center;box-shadow:0 4px 14px rgb(0 0 0/.3);transform:translateY(-60px);opacity:0;pointer-events:none}
+.ptr svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.ptr.go svg{animation:spin .8s linear infinite}
 .btns{display:flex;gap:8px;flex-direction:row-reverse;flex:none}
 .spin svg{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .themebtn{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;border:1.5px solid #3a3637;background:transparent;color:#fff;cursor:pointer}
@@ -97,6 +100,14 @@ h2 a{text-decoration:none}
 h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px}
 .empty{padding:28px 0;color:var(--mute)}
 .views{background:var(--bg);border-bottom:2px solid var(--rule);position:sticky;top:0;z-index:5}
+.vrow{display:flex;align-items:center;gap:8px}
+.sbtn{margin-left:auto;width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;border:2px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer}
+.sbtn:hover,.sbtn[aria-expanded=true]{border-color:var(--red);color:var(--redk)}
+.sbtn:focus-visible{outline:3px solid var(--redk);outline-offset:2px}
+.sbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.sbar{padding:10px 0 12px}
+.sbar[hidden]{display:none}
+.sbar #q{width:100%;max-width:none;margin:0}
 .seg{display:flex;gap:4px}
 .vtab{font:italic 900 22px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;min-height:52px;padding:0 18px;border:0;border-bottom:4px solid transparent;margin-bottom:-2px;background:transparent;color:var(--mute);cursor:pointer}
 .vtab:hover{color:var(--ink)}
@@ -147,6 +158,7 @@ h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decor
 </style>
 </head>
 <body>
+<div class="ptr" id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></div>
 <header class="top pad">
   <div class="wrap topin">
     <div class="brand">
@@ -183,17 +195,22 @@ h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decor
 </section>
 
 <nav class="views pad" aria-label="Choose a view">
-  <div class="wrap seg" role="tablist">
-    <button class="vtab" type="button" role="tab" id="tab-news" data-v="news" aria-controls="newsview">News</button>
-    <button class="vtab" type="button" role="tab" id="tab-beat" data-v="beat" aria-controls="beat">The Beat</button>
+  <div class="wrap vrow">
+    <div class="seg" role="tablist">
+      <button class="vtab" type="button" role="tab" id="tab-news" data-v="news" aria-controls="newsview">News</button>
+      <button class="vtab" type="button" role="tab" id="tab-beat" data-v="beat" aria-controls="beat">The Beat</button>
+    </div>
+    <button class="sbtn" id="searchbtn" type="button" aria-label="Search stories" aria-expanded="false" aria-controls="sbar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+    </button>
+  </div>
+  <div class="wrap sbar" id="sbar" hidden>
+    <input id="q" type="search" placeholder="Search stories" aria-label="Search stories" enterkeyhint="search">
   </div>
 </nav>
 
 <main class="pad" id="newsview">
   <div class="wrap">
-    <div class="ctl" role="toolbar" aria-label="Search stories">
-      <input id="q" type="search" placeholder="Search stories" aria-label="Search stories">
-    </div>
     <p class="note"><b>Free to read.</b> Every story links to an outlet with no paywall.</p>
     <div class="feed" id="feed"></div>
   </div>
@@ -207,21 +224,6 @@ h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decor
   </div>
 </section>
 
-<section class="src pad">
-  <div class="wrap">
-    <details>
-      <summary class="disp">Where the stories come from</summary>
-      <div class="srcgrid">
-        <div><h3>Official</h3><p>Huskers.com</p></div>
-        <div><h3>TV and radio</h3><p>10/11 NOW (KOLN), KETV, WOWT, KLKN-TV, KLIN</p></div>
-        <div><h3>Husker sites</h3><p>Nebraska on SI and HuskerMax, Cornhuskers Wire, Husker Corner, Corn Nation, plus On3 and HuskerOnline stories when they're free</p></div>
-        <div><h3>National and student</h3><p>ESPN, Yahoo Sports, Daily Nebraskan</p></div>
-        <div class="out"><h3>Left out (paywall)</h3><p>Omaha World-Herald, Lincoln Journal Star, Hail Varsity, 247Sports, and On3's paid stories</p></div>
-      </div>
-    </details>
-  </div>
-</section>
-
 <svg class="plains" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
   <path class="h1" d="M0 62 C180 34 380 58 600 44 S1000 24 1200 50 V120 H0Z"/>
   <path class="r" vector-effect="non-scaling-stroke" d="M0 70 C180 44 380 66 600 53 S1000 34 1200 58"/>
@@ -229,7 +231,7 @@ h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decor
   <path class="r" vector-effect="non-scaling-stroke" d="M0 92 C240 70 460 92 720 81 S1060 73 1200 85"/>
   <path class="h3" d="M0 104 C300 90 620 110 900 98 S1140 94 1200 100 V120 H0Z"/>
 </svg>
-<footer class="foot pad"><div class="wrap">The Cornfield beta. Headlines refresh each time the page opens, from free outlets only; tap through to read each full story. Not affiliated with Nebraska Athletics.</div></footer>
+<footer class="foot pad"><div class="wrap">Not affiliated with Nebraska Athletics.</div></footer>
 
 <script>
 {
@@ -328,6 +330,30 @@ let startView='news';try{if(localStorage.getItem('cf-view')==='beat')startView='
 setView(startView);
 const vnav=document.querySelector('.views');
 vtabs.forEach(t=>t.addEventListener('click',()=>{setView(t.dataset.v);const y=vnav.getBoundingClientRect().top+scrollY;if(scrollY>y)window.scrollTo({top:y})}));
+// Pull down to refresh, in the home-screen app only (Safari has its own).
+(()=>{
+  const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+  if(!standalone)return;
+  const ind=document.getElementById('ptr'),LIMIT=90;
+  let y0=null,pull=0;
+  const show=d=>{ind.style.transform=`translateY(${Math.min(d,LIMIT)*0.9}px) rotate(${d*3}deg)`;ind.style.opacity=Math.min(1,d/LIMIT)};
+  addEventListener('touchstart',e=>{y0=scrollY<=0&&e.touches.length===1?e.touches[0].clientY:null;pull=0},{passive:true});
+  addEventListener('touchmove',e=>{if(y0===null)return;pull=Math.max(0,e.touches[0].clientY-y0);if(scrollY>0){y0=null;pull=0}show(pull)},{passive:true});
+  addEventListener('touchend',()=>{
+    if(y0===null)return;y0=null;
+    if(pull>=LIMIT){ind.classList.add('go');ind.style.transform=`translateY(${LIMIT*0.9}px)`;ind.style.opacity=1;location.reload();}
+    else{ind.style.transition='transform .2s,opacity .2s';show(0);setTimeout(()=>ind.style.transition='',220)}
+  },{passive:true});
+})();
+// Search: tucked behind the magnifying glass in the tab row
+const sbtn=document.getElementById('searchbtn'),sbar=document.getElementById('sbar');
+const closeSearch=()=>{sbar.hidden=true;sbtn.setAttribute('aria-expanded','false');if(q.value){q.value='';draw()}};
+sbtn.addEventListener('click',()=>{
+  if(!sbar.hidden){closeSearch();return}
+  setView('news');sbar.hidden=false;sbtn.setAttribute('aria-expanded','true');q.focus();
+});
+q.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSearch();sbtn.focus()}});
+vtabs.forEach(t=>t.addEventListener('click',()=>{if(t.dataset.v==='beat')closeSearch()}));
 const tb=document.getElementById('themebtn');
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
 const label=()=>tb.setAttribute('aria-label',isDark()?'Switch to light mode':'Switch to dark mode');
