@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Cornfield</title>
-<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=3">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Cornfield">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -41,6 +41,8 @@ a{color:inherit}
 .beta{font:700 13px/1 Barlow,sans-serif;background:var(--red);color:#fff;padding:5px 9px;border-radius:3px;transform:skewX(-10deg)}
 .upd{font-size:14px;color:#c7c8ca}
 .tright{display:flex;align-items:center;gap:12px;flex-direction:row-reverse}
+.btns{display:flex;gap:8px;flex-direction:row-reverse;flex:none}
+.spin svg{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .themebtn{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;border:1.5px solid #3a3637;background:transparent;color:#fff;cursor:pointer}
 .themebtn:hover{border-color:var(--red)}
 .themebtn:focus-visible{outline:3px solid var(--red);outline-offset:2px}
@@ -142,10 +144,15 @@ h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decor
     <div class="brand">
       <b class="disp">The <span>Cornfield</span></b><span class="beta">Beta</span></div>
     <div class="tright">
+<div class="btns">
     <button class="themebtn" id="themebtn" type="button" aria-label="Switch to dark mode">
       <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
       <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
     </button>
+    <button class="themebtn" id="refreshbtn" type="button" aria-label="Refresh stories and scores">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+    </button>
+    </div>
     <div class="upd">Updated Monday, Nov. 30, 2026, 6:30 p.m.</div>
     </div>
   </div>
@@ -295,6 +302,15 @@ const okGame=g=>g&&typeof g.date==='string'&&typeof g.opp==='string';
     if(items.length)box.innerHTML='<h2 class="disp">Next up</h2>'+items.join('');
   }catch(e){}
 })();
+// Refresh: a button for the home-screen app (no browser reload there), and an
+// automatic refresh when the app comes back after 15+ minutes in the background.
+const rb=document.getElementById('refreshbtn');
+rb.addEventListener('click',()=>{rb.classList.add('spin');location.reload()});
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){hiddenAt=Date.now();return}
+  if(hiddenAt&&Date.now()-hiddenAt>15*6e4)location.reload();
+});
 const tb=document.getElementById('themebtn');
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
 const label=()=>tb.setAttribute('aria-label',isDark()?'Switch to light mode':'Switch to dark mode');
