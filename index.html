@@ -119,7 +119,7 @@ h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decor
 .beat .empty{grid-column:1/-1}
 .beat{padding-block:0 clamp(26px,4vw,44px)}
 .beat[hidden]{display:none}
-.beat h2{font-size:clamp(26px,3vw,32px);margin:0 0 4px;border-top:4px solid var(--ink);padding-top:12px}
+.beat h2{font-size:clamp(26px,3vw,32px);margin:0 0 16px;border-top:4px solid var(--ink);padding-top:12px}
 .beat .note{margin-bottom:16px}
 .posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
 .post{display:flex;flex-direction:column;gap:8px;background:var(--card);border:2px solid var(--rule);border-left:6px solid var(--red);border-radius:3px;padding:14px 16px}
@@ -219,7 +219,6 @@ h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decor
 <section class="beat pad" id="beat" aria-labelledby="beat-h">
   <div class="wrap">
     <h2 class="disp" id="beat-h">From the beat</h2>
-    <p class="note">Recent Bluesky posts from Husker writers and outlets. Links to paywalled stories are marked.</p>
     <div class="posts" id="posts"><p class="empty">Loading posts…</p></div>
   </div>
 </section>
