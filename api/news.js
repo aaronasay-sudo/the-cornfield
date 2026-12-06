@@ -8,10 +8,15 @@ const FREE = [
   'espn.com', 'sports.yahoo.com', 'dailynebraskan.com', 'huskermax.com', 'nebraska.tv',
   'foxsports.com', 'cbssports.com', 'bigten.org', 'btn.com', 'ncaa.com'
 ];
+// On3 (incl. HuskerOnline / Inside Nebraska) is handled separately by fetchOn3 below,
+// which only keeps stories whose full text is free in On3's own feed.
 const BLOCKED = [
   'omaha.com', 'journalstar.com', 'hailvarsity.com', '247sports.com', 'on3.com',
   'huskeronline.com', 'theathletic.com', 'nytimes.com'
 ];
+const ON3_FEED = 'https://www.on3.com/teams/nebraska-cornhuskers/feed/';
+const ON3_MIN_WORDS = 150; // paid stories carry only a teaser or a premium notice
+
 const SITES = ['huskers.com', 'si.com', 'cornhuskerswire.usatoday.com', 'huskercorner.com',
   'cornnation.com', '1011now.com', 'ketv.com', 'wowt.com', 'klkntv.com', 'espn.com',
   'sports.yahoo.com', 'dailynebraskan.com', 'huskermax.com'];
@@ -98,8 +103,51 @@ async function fetchSport({ s, q, drop }) {
   }
 }
 
+// On3's Nebraska feed carries the full article for free stories and only a teaser
+// (or a "This is premium content" notice) for paid ones, so the word count tells them apart.
+async function fetchOn3() {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 6000);
+  try {
+    const r = await fetch(ON3_FEED, { signal: ctrl.signal, headers: { 'user-agent': 'Mozilla/5.0 (compatible; TheCornfield/1.0)' } });
+    if (!r.ok) return [];
+    const xml = await r.text();
+    const out = [];
+    for (const chunk of xml.split('<item>').slice(1)) {
+      const item = chunk.split('</item>')[0];
+      const body = tag(item, 'content:encoded');
+      if (/premium content/i.test(body)) continue;
+      const words = body.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
+      if (words < ON3_MIN_WORDS) continue;
+      const title = tag(item, 'title');
+      const link = tag(item, 'link').replace('https://on3.com/', 'https://www.on3.com/');
+      if (!title || !link.startsWith('https://') || OFF_TOPIC.test(title)) continue;
+      const teamStory = link.includes('/teams/nebraska-cornhuskers/');
+      if (!teamStory && !NEBRASKA.test(title)) continue;
+      const cats = (item.match(/<category>[\s\S]*?<\/category>/g) || []).map(c => decode(c.replace(/<\/?category>/g, '')));
+      // Use On3's own sport tag when the headline doesn't name the sport.
+      const tagged = cats.some(c => / Volleyball$/.test(c)) ? 'Volleyball'
+        : cats.some(c => / Basketball$/.test(c)) ? "Men's hoops"
+        : cats.some(c => / Football( Recruiting)?$/.test(c)) ? 'Football' : null;
+      if (OTHER.test(title) || WOMENS_HOOPS.test(title) || /women/i.test(title)) continue;
+      const sport = classify(title, null) || tagged;
+      if (!sport) continue;
+      const when = new Date(tag(item, 'pubDate'));
+      if (isNaN(when) || Date.now() - when > MAX_AGE_DAYS * 864e5) continue;
+      const src = cats.some(c => /^HuskerOnline/.test(c)) ? 'HuskerOnline (On3)'
+        : cats.some(c => /^Inside Nebraska/.test(c)) ? 'Inside Nebraska (On3)' : 'On3';
+      out.push({ s: sport, h: title, src, u: link, d: when.toISOString(), p: '' });
+    }
+    return out;
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(t);
+  }
+}
+
 module.exports = async (req, res) => {
-  const lists = await Promise.all(SPORTS.map(fetchSport));
+  const lists = await Promise.all([...SPORTS.map(fetchSport), fetchOn3()]);
   const seen = new Set();
   const stories = [];
   for (const list of lists) {
