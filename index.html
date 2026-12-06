@@ -75,7 +75,7 @@ main{padding-block:clamp(26px,4vw,48px)}
 .chip:hover{border-color:var(--red);color:var(--redk)}
 .chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .chip:focus-visible,#q:focus-visible,a:focus-visible{outline:3px solid var(--redk);outline-offset:2px}
-#q{flex:1 1 220px;max-width:340px;min-height:44px;font:16px Barlow,sans-serif;padding:0 14px;border-radius:3px;border:2px solid var(--rule);background:var(--card);color:var(--ink);margin-left:auto}
+#q{flex:1 1 220px;max-width:420px;min-height:44px;font:16px Barlow,sans-serif;padding:0 14px;border-radius:3px;border:2px solid var(--rule);background:var(--card);color:var(--ink);margin-left:0}
 .note{font-size:14px;color:var(--mute);margin:0 0 24px}
 .note b{color:var(--redk)}
 .feed{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:0 36px}
@@ -191,8 +191,7 @@ h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decor
 
 <main class="pad" id="newsview">
   <div class="wrap">
-    <div class="ctl" role="toolbar" aria-label="Filter stories">
-      <div id="chips" style="display:contents"></div>
+    <div class="ctl" role="toolbar" aria-label="Search stories">
       <input id="q" type="search" placeholder="Search stories" aria-label="Search stories">
     </div>
     <p class="note"><b>Free to read.</b> Every story links to an outlet with no paywall.</p>
@@ -267,24 +266,20 @@ const sports=["All","Football","Volleyball","Men's hoops"];
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=d=>new Date(d+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
 let pick="All";
-try{const v=localStorage.getItem("hw-sport");if(sports.includes(v))pick=v}catch(e){}
 const drawBoard=list=>{document.getElementById("board").innerHTML=list.map(t=>`<div class="tile"><h3 class="disp">${esc(t.s)}</h3><div class="rec"><span class="n disp">${esc(t.rec)}</span>${t.rank?`<span class="rank">${esc(t.rank)}</span>`:""}</div><div class="last">${esc(t.last)}</div></div>`).join("")};
 drawBoard(teams);
-const chips=document.getElementById("chips");
 const q=document.getElementById("q");
 const feed=document.getElementById("feed");
-const drawChips=()=>{chips.innerHTML=sports.map(s=>`<button class="chip" type="button" id="chip-${s.replace(/\W+/g,"-").toLowerCase()}" data-s="${esc(s)}" aria-pressed="${s===pick}">${esc(s)}</button>`).join("")};
 const card=(x,lead)=>`<article class="${lead?"lead":"item"}"><div class="meta"><span class="tag">${esc(x.s)}</span><span>${esc(x.src)}</span><span>${esc(fmt(x.d))}</span></div><h2${lead?' class="disp"':""}><a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.h)}</a></h2><p>${esc(x.p)}</p>${lead?`<a class="go" href="${esc(x.u)}" target="_blank" rel="noopener">Read the story</a>`:""}</article>`;
 const draw=()=>{
   const t=q.value.trim().toLowerCase();
   const list=stories.filter(x=>(pick==="All"||x.s===pick)&&(!t||(x.h+" "+x.p+" "+x.src).toLowerCase().includes(t)));
   const lead=list[0];
   const rest=list.slice(1).sort((a,b)=>b.d.localeCompare(a.d));
-  feed.innerHTML=lead?card(lead,true)+rest.map(x=>card(x,false)).join(""):`<div class="empty">No stories match. Try another sport or search.</div>`;
+  feed.innerHTML=lead?card(lead,true)+rest.map(x=>card(x,false)).join(""):`<div class="empty">No stories match. Try a different search.</div>`;
 };
-chips.addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;pick=b.dataset.s;try{localStorage.setItem("hw-sport",pick)}catch(err){}drawChips();draw()});
 q.addEventListener("input",draw);
-drawChips();draw();
+draw();
 
 const CT={timeZone:'America/Chicago'};
 const dayOf=d=>new Date(d).toLocaleDateString('en-US',{...CT,weekday:'short',month:'short',day:'numeric'}).replace(/^(\w+), (\w+) /,'$1, $2. ').replace('May.','May');
