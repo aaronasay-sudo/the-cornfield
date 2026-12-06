@@ -94,6 +94,23 @@ main{padding-block:clamp(26px,4vw,48px)}
 h2 a{text-decoration:none}
 h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px}
 .empty{padding:28px 0;color:var(--mute)}
+.beat{padding-block:0 clamp(26px,4vw,44px)}
+.beat[hidden]{display:none}
+.beat h2{font-size:clamp(26px,3vw,32px);margin:0 0 4px;border-top:4px solid var(--ink);padding-top:12px}
+.beat .note{margin-bottom:16px}
+.swipe{display:none}@media(max-width:700px){.swipe{display:inline}}
+.posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+@media(max-width:700px){.posts{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:84%;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin-inline:calc(-1*max(5vw,16px));padding-inline:max(5vw,16px);scroll-padding-inline:max(5vw,16px)}.post{scroll-snap-align:start}}
+.post{display:flex;flex-direction:column;gap:8px;background:var(--card);border:2px solid var(--rule);border-left:6px solid var(--red);border-radius:3px;padding:14px 16px}
+.who{display:flex;align-items:center;gap:10px;min-width:0}
+.who img,.who .av{width:36px;height:36px;border-radius:50%;flex:none;background:var(--cream);object-fit:cover}
+.who b{display:block;font:700 15.5px/1.2 Barlow,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who span{font-size:13.5px;color:var(--mute)}
+.post p{margin:0;font-size:15.5px;line-height:1.45;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
+.post .lk{font-size:14px;color:var(--mute)}
+.post .lk a{color:var(--redk);font-weight:600}
+.post .pv{margin-top:auto;font:italic 800 15px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--redk);text-decoration:none;min-height:32px;display:inline-flex;align-items:center}
+.post .pv:hover{text-decoration:underline}
 .src{padding-block:0 28px}
 .src details{border-top:4px solid var(--ink);padding-top:12px}
 .src summary{font-size:24px;cursor:pointer;min-height:44px;display:flex;align-items:center;list-style:none}
@@ -160,6 +177,14 @@ h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decor
     <div class="feed" id="feed"></div>
   </div>
 </main>
+
+<section class="beat pad" id="beat" hidden aria-labelledby="beat-h">
+  <div class="wrap">
+    <h2 class="disp" id="beat-h">From the beat</h2>
+    <p class="note">Recent Bluesky posts from Husker writers and outlets. Links to paywalled stories are marked.<span class="swipe"> Swipe for more.</span></p>
+    <div class="posts" id="posts"></div>
+  </div>
+</section>
 
 <section class="src pad">
   <div class="wrap">
@@ -292,6 +317,24 @@ const stamp=d=>new Date(d).toLocaleString('en-US',{weekday:'long',month:'short',
     if(fresh.length>=3){stories.splice(0,stories.length,...fresh);draw();upd.textContent='Live \u00b7 updated '+stamp(j.updated||Date.now());}
     else upd.textContent=saved;
   }catch(e){upd.textContent=saved;}
+})();
+// From the beat: Bluesky posts from Husker writers
+(async()=>{
+  const box=document.getElementById('beat'),list=document.getElementById('posts');
+  const ago=d=>{const m=Math.max(1,Math.round((Date.now()-new Date(d))/6e4));return m<60?m+'m ago':m<1440?Math.round(m/60)+'h ago':Math.round(m/1440)+'d ago'};
+  try{
+    const ctrl=new AbortController(),t=setTimeout(()=>ctrl.abort(),9000);
+    const r=await fetch('/api/beat',{signal:ctrl.signal});clearTimeout(t);
+    if(!r.ok)return;
+    const j=await r.json();
+    if(!j.posts||!j.posts.length)return;
+    list.innerHTML=j.posts.map(p=>{
+      const av=/^https:\/\//.test(p.avatar)?`<img src="${esc(p.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<span class="av"></span>';
+      const lk=p.link?(p.link.paid?`<div class="lk">Links to a paywalled story${p.link.t?': '+esc(p.link.t):''}</div>`:`<div class="lk"><a href="${esc(p.link.u)}" target="_blank" rel="noopener">${esc(p.link.t||'Read the story')}</a></div>`):'';
+      return `<article class="post"><div class="who">${av}<div><b>${esc(p.name)}</b><span>${ago(p.d)}</span></div></div><p>${esc(p.text)}</p>${lk}<a class="pv" href="${esc(p.u)}" target="_blank" rel="noopener">View on Bluesky</a></article>`;
+    }).join('');
+    box.hidden=false;
+  }catch(e){}
 })();
 }
 </script>
