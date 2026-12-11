@@ -1,13 +1,42 @@
 // Live scoreboard + "Next up" for The Cornfield.
 // Uses ESPN's public site API (team records, ranks and schedules). Cached 15 minutes.
+// ESPN's team schedule can lag in the postseason (NCAA tournament rounds and bowls
+// show up late or not at all), so recent and upcoming days of the scoreboard are
+// merged in as well; the scoreboard is what ESPN updates first.
 
 const TEAM_ID = '158'; // Nebraska
 const SPORTS = [
-  { s: 'Football', path: 'football/college-football' },
-  { s: 'Volleyball', path: 'volleyball/womens-college-volleyball' },
-  { s: "Men's hoops", path: 'basketball/mens-college-basketball' }
+  { s: 'Football', path: 'football/college-football', groups: '80' },
+  { s: 'Volleyball', path: 'volleyball/womens-college-volleyball', groups: '' },
+  { s: "Men's hoops", path: 'basketball/mens-college-basketball', groups: '50' }
 ];
 const BASE = 'https://site.api.espn.com/apis/site/v2/sports/';
+const DAYS_BACK = 10; // NCAA rounds can be a week apart
+const DAYS_AHEAD = 7;
+
+// ESPN scoreboard dates are US calendar days (YYYYMMDD).
+const dayKey = offset => new Date(Date.now() + offset * 864e5)
+  .toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }).replace(/-/g, '');
+
+const isUs = c => String(c.id || (c.team && c.team.id)) === TEAM_ID;
+const ourEvent = ev => !!(ev && ev.competitions && ev.competitions[0] &&
+  (ev.competitions[0].competitors || []).some(isUs));
+
+async function board(path, groups) {
+  const days = [];
+  for (let i = -DAYS_BACK; i <= DAYS_AHEAD; i++) days.push(dayKey(i));
+  const pages = await Promise.all(days.map(d => getJSON(BASE + path + '/scoreboard?dates=' + d +
+    '&limit=300' + (groups ? '&groups=' + groups : ''))));
+  return pages.flatMap(p => ((p && p.events) || []).filter(ourEvent));
+}
+
+// Season record as of a game, from Nebraska's side of the scoreboard entry.
+const recordIn = ev => {
+  const us = ev.competitions[0].competitors.find(isUs);
+  const recs = (us && (us.records || us.record)) || [];
+  const total = recs.find(r => r.type === 'total') || recs[0];
+  return (total && total.summary) || null;
+};
 
 async function getJSON(url) {
   const ctrl = new AbortController();
@@ -33,7 +62,7 @@ const rankOf = c => {
 function parseEvent(ev) {
   const comp = ev && ev.competitions && ev.competitions[0];
   if (!comp || !comp.competitors) return null;
-  const us = comp.competitors.find(c => String(c.id || (c.team && c.team.id)) === TEAM_ID);
+  const us = comp.competitors.find(isUs);
   const them = comp.competitors.find(c => c !== us);
   if (!us || !them) return null;
   const type = (comp.status && comp.status.type) || (ev.status && ev.status.type) || {};
@@ -54,16 +83,26 @@ function parseEvent(ev) {
   };
 }
 
-async function sport({ s, path }) {
-  const [team, sched] = await Promise.all([
+async function sport({ s, path, groups }) {
+  const [team, sched, recent] = await Promise.all([
     getJSON(BASE + path + '/teams/' + TEAM_ID),
-    getJSON(BASE + path + '/teams/' + TEAM_ID + '/schedule')
+    getJSON(BASE + path + '/teams/' + TEAM_ID + '/schedule'),
+    board(path, groups)
   ]);
   const t = team && team.team;
   const recItems = (t && t.record && t.record.items) || [];
   const overall = recItems.find(i => i.type === 'total') || recItems[0];
-  const games = ((sched && sched.events) || []).map(parseEvent).filter(Boolean)
+  // Same game in both feeds: keep the scoreboard copy, which is fresher.
+  const byId = new Map();
+  for (const ev of (sched && sched.events) || []) byId.set(String(ev.id), ev);
+  for (const ev of recent) byId.set(String(ev.id), ev);
+  const games = [...byId.values()].map(parseEvent).filter(Boolean)
     .sort((a, b) => a.date.localeCompare(b.date));
+  const boardDone = recent.filter(ev => {
+    const type = (ev.competitions[0].status && ev.competitions[0].status.type) || {};
+    return type.completed;
+  }).sort((a, b) => a.date.localeCompare(b.date));
+  const boardRecord = boardDone.length ? recordIn(boardDone[boardDone.length - 1]) : null;
   const done = games.filter(g => g.completed && g.us != null);
   const last = done[done.length - 1] || null;
   let next = games.find(g => !g.completed && g.state !== 'post') || null;
@@ -73,7 +112,7 @@ async function sport({ s, path }) {
   }
   return {
     s,
-    record: (overall && overall.summary) || null,
+    record: boardRecord || (overall && overall.summary) || null,
     rank: (t && t.rank && t.rank < 26 ? t.rank : null) || (next && next.usRank) || null,
     last,
     next
