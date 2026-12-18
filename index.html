@@ -38,7 +38,8 @@ a{color:inherit}
 .brand{display:flex;align-items:center;gap:12px}
 .brand b{font-size:clamp(30px,5vw,40px);letter-spacing:-.01em}
 .brand b span{color:var(--red)}
-.beta{font:700 13px/1 Barlow,sans-serif;background:var(--red);color:#fff;padding:5px 9px;border-radius:3px;transform:skewX(-10deg)}
+.beta{position:relative;z-index:0;font:700 13px/1 Barlow,sans-serif;color:#fff;padding:5px 9px}
+.beta::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--red);border-radius:3px;transform:skewX(-10deg)}
 .upd{font-size:14px;color:#c7c8ca}
 .tright{display:flex;align-items:center;gap:12px;flex-direction:row-reverse}
 .ptr{position:fixed;left:50%;top:0;z-index:20;width:44px;height:44px;margin-left:-22px;border-radius:50%;background:var(--red);border:2px solid #fff;color:#fff;display:grid;place-items:center;box-shadow:0 4px 14px rgb(0 0 0/.3);transform:translateY(-60px);opacity:0;pointer-events:none}
@@ -180,7 +181,7 @@ h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decor
 .foot{background:var(--cream);color:var(--mute);font-size:14px;padding-block:22px;text-align:center}
 @media(max-width:760px){.feed{grid-template-columns:minmax(0,1fr)}.lead{grid-row:auto;margin-bottom:8px}}
 @media(max-width:600px){.tile{grid-template-columns:1fr}.tile .tx{border:0;padding:0}.tile .tx .last{font-size:13.5px}#q{max-width:none;margin-left:0}.board:has(.tile:nth-child(3)) .last{display:none}.board{gap:8px}.tile{padding:8px 9px 9px}.tile h3{font-size:14px}.rec .n{font-size:26px}.rank{font-size:12px;padding:4px 6px}.topin{min-height:52px}.tright{width:100%;justify-content:space-between}.upd{font-size:13px}}
-@media(prefers-reduced-motion:no-preference){.tile{animation:up .4s ease both}.tile:nth-child(2){animation-delay:.05s}.tile:nth-child(3){animation-delay:.1s}.tile:nth-child(4){animation-delay:.15s}@keyframes up{from{opacity:0;transform:translateY(10px)}}}
+@media(prefers-reduced-motion:no-preference){.tile{animation:up .4s ease backwards}.tile:nth-child(2){animation-delay:.05s}.tile:nth-child(3){animation-delay:.1s}.tile:nth-child(4){animation-delay:.15s}@keyframes up{from{opacity:0;transform:translateY(10px)}}}
 </style>
 </head>
 <body>
