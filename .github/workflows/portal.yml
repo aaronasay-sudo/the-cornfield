@@ -1,0 +1,37 @@
+name: Update portal tracker
+
+on:
+  schedule:
+    - cron: '17 */3 * * *'   # every 3 hours
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: portal-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Look for new portal moves
+        env:
+          CFBD_KEY: ${{ secrets.CFBD_KEY }}
+        run: node scripts/portal-update.js
+      - name: Save changes
+        run: |
+          if git diff --quiet api/_portal.json; then
+            echo "Nothing new."
+            exit 0
+          fi
+          git config user.name "Aaron Asay"
+          git config user.email "aaronasay@gmail.com"
+          git add api/_portal.json
+          git commit -m "Portal tracker: automatic update"
+          git push
