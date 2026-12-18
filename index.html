@@ -113,7 +113,7 @@ h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decor
 .vtab:hover{color:var(--ink)}
 .vtab[aria-selected=true]{color:var(--redk);border-bottom-color:var(--red)}
 .vtab:focus-visible{outline:3px solid var(--redk);outline-offset:-3px}
-[data-view=news] .beat,[data-view=beat] #newsview{display:none}
+[data-view=news] .beat,[data-view=beat] #newsview,[data-view=portal] #newsview,[data-view=portal] .beat,:root:not([data-view=portal]) #portal{display:none}
 [data-view=beat] .beat{padding-block:clamp(22px,4vw,40px)}
 [data-view=beat] .beat h2{border-top:0;padding-top:0}
 .beat .empty{grid-column:1/-1}
@@ -132,6 +132,30 @@ h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decor
 .post .lk a{color:var(--redk);font-weight:600}
 .post .pv{margin-top:auto;font:italic 800 15px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--redk);text-decoration:none;min-height:32px;display:inline-flex;align-items:center}
 .post .pv:hover{text-decoration:underline}
+.portal{padding-block:clamp(22px,4vw,40px)}
+.pwin{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;background:var(--black);color:#fff;border-left:8px solid var(--red);padding:14px 18px;margin-bottom:22px}
+.pwin b{font:italic 900 24px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;color:#ff3b3b}
+.pwin .cd{font:italic 900 24px/1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.pwin span{color:#c7c8ca;font-size:14.5px}
+.pwin span:empty{display:none}
+.pcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 36px;margin-bottom:30px}
+.portal h2.disp{font-size:clamp(26px,3vw,32px);margin:0 0 4px;border-top:4px solid var(--ink);padding-top:12px;display:flex;align-items:baseline;gap:10px}
+.portal h2.disp .ct{font:700 15px/1 Barlow,sans-serif;background:var(--red);color:#fff;padding:4px 8px;border-radius:3px;font-style:normal}
+.plist{list-style:none;margin:0;padding:0}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;border-top:2px solid var(--rule);padding:12px 0}
+.pl:first-child{border-top:0}
+.pl .nm{font:700 18px/1.25 Barlow,sans-serif}
+.pl .nm small{font-weight:500;font-size:14.5px;color:var(--mute);margin-left:6px}
+.pl .stars{color:var(--redk);font-size:13px;letter-spacing:1px;margin-left:6px}
+.pl .st{grid-row:span 2;align-self:center;font:italic 800 15px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;padding:6px 8px;border-radius:3px;border:2px solid var(--ink);white-space:nowrap}
+.pl .st.c{background:var(--red);border-color:var(--red);color:#fff}
+.pl .st.w{border-color:var(--rule);color:var(--mute)}
+.pl .meta{font-size:14px}
+.pl .meta a{color:var(--redk);font-weight:600;text-decoration:none}
+.pl .meta a:hover{text-decoration:underline}
+#pnews .item:first-of-type{border-top:0;padding-top:6px}
+.pnote{font-size:14px;color:var(--mute);margin:-8px 0 26px}
+@media(max-width:760px){.pcols{grid-template-columns:minmax(0,1fr)}}
 .src{padding-block:0 28px}
 .src details{border-top:4px solid var(--ink);padding-top:12px}
 .src summary{font-size:24px;cursor:pointer;min-height:44px;display:flex;align-items:center;list-style:none}
@@ -199,6 +223,7 @@ h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decor
     <div class="seg" role="tablist">
       <button class="vtab" type="button" role="tab" id="tab-news" data-v="news" aria-controls="newsview">News</button>
       <button class="vtab" type="button" role="tab" id="tab-beat" data-v="beat" aria-controls="beat">The Beat</button>
+      <button class="vtab" type="button" role="tab" id="tab-portal" data-v="portal" aria-controls="portal">Portal</button>
     </div>
     <button class="sbtn" id="searchbtn" type="button" aria-label="Search stories" aria-expanded="false" aria-controls="sbar">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
@@ -219,6 +244,18 @@ h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decor
   <div class="wrap">
     <h2 class="disp" id="beat-h">From the beat</h2>
     <div class="posts" id="posts"><p class="empty">Loading posts…</p></div>
+  </div>
+</section>
+
+<section class="portal pad" id="portal" aria-labelledby="out-h">
+  <div class="wrap">
+    <div class="pwin" id="pwin"><b>Transfer portal</b><span>Loading…</span></div>
+    <div class="pcols">
+      <div><h2 class="disp" id="out-h">Heading out <span class="ct" id="out-n">0</span></h2><ul class="plist" id="pout"></ul></div>
+      <div><h2 class="disp" id="in-h">Coming in <span class="ct" id="in-n">0</span></h2><ul class="plist" id="pin"></ul></div>
+    </div>
+    <h2 class="disp" id="pnews-h">Portal news</h2>
+    <div id="pnews"><p class="empty">Loading…</p></div>
   </div>
 </section>
 
@@ -324,7 +361,7 @@ document.addEventListener('visibilitychange',()=>{
 // News / The Beat view switch (remembered on this device)
 const vtabs=[...document.querySelectorAll('.vtab')];
 const setView=v=>{document.documentElement.dataset.view=v;vtabs.forEach(t=>t.setAttribute('aria-selected',String(t.dataset.v===v)));try{localStorage.setItem('cf-view',v)}catch(e){}};
-let startView='news';try{if(localStorage.getItem('cf-view')==='beat')startView='beat'}catch(e){}
+let startView='news';try{const v=localStorage.getItem('cf-view');if(v==='beat'||v==='portal')startView=v}catch(e){}
 setView(startView);
 const vnav=document.querySelector('.views');
 vtabs.forEach(t=>t.addEventListener('click',()=>{setView(t.dataset.v);const y=vnav.getBoundingClientRect().top+scrollY;if(scrollY>y)window.scrollTo({top:y})}));
@@ -391,6 +428,51 @@ const stamp=d=>new Date(d).toLocaleString('en-US',{weekday:'long',month:'short',
       return `<article class="post"><div class="who">${av}<div><b>${esc(p.name)}</b><span>${ago(p.d)}</span></div></div><p>${esc(p.text)}</p>${lk}<a class="pv" href="${esc(p.u)}" target="_blank" rel="noopener">View on Bluesky</a></article>`;
     }).join('');
   }catch(e){list.innerHTML='<p class="empty">Couldn\u2019t load posts right now. Try refreshing.</p>';}
+})();
+// Transfer portal: hand-kept moves plus football data when available, and portal headlines
+(async()=>{
+  const win=document.getElementById('pwin'),pout=document.getElementById('pout'),pin=document.getElementById('pin'),pnews=document.getElementById('pnews');
+  const day=s=>new Date(s+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}).replace(/^(\w+) /,'$1. ').replace('May.','May');
+  const wday=s=>new Date(s+'T12:00:00').toLocaleDateString('en-US',{weekday:'short'})+'., '+day(s);
+  const today=new Date().toLocaleDateString('en-CA',CT);
+  const daysTo=s=>Math.round((new Date(s+'T12:00:00')-new Date(today+'T12:00:00'))/864e5);
+  const row=p=>{
+    const st=String(p.status||'');
+    const cls=/commit|sign/i.test(st)?'st c':/withdr/i.test(st)?'st w':'st';
+    const where=p.school?(p.dir==='out'?'To '+p.school:'From '+p.school):'';
+    const bits=[`<span class="tag">${esc(p.s)}</span>`];
+    if(where)bits.push(`<span>${esc(where)}</span>`);
+    if(p.d)bits.push(`<span>${esc(day(p.d))}</span>`);
+    if(p.u&&/^https:\/\//.test(p.u))bits.push(`<a href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.src||'Source')}</a>`);
+    const stars=p.stars?`<span class="stars" aria-label="${p.stars} stars">${'\u2605'.repeat(Math.min(5,p.stars))}</span>`:'';
+    return `<li class="pl"><div class="nm">${esc(p.name)}<small>${esc([p.pos,p.yr].filter(Boolean).join(' \u00b7 '))}</small>${stars}</div><span class="${cls}">${esc(st)}</span><div class="meta">${bits.join('')}</div></li>`;
+  };
+  try{
+    const ctrl=new AbortController(),t=setTimeout(()=>ctrl.abort(),9000);
+    const r=await fetch('/api/portal',{signal:ctrl.signal});clearTimeout(t);
+    if(!r.ok)throw new Error('portal '+r.status);
+    const j=await r.json();
+    const fb=(j.windows||[]).find(w=>w.s==='Football');
+    if(fb){
+      const o=daysTo(fb.opens),c=daysTo(fb.closes);
+      let head,sub;
+      if(o>0){head=o===1?'Opens tomorrow':'Opens in '+o+' days';sub='Football window: '+wday(fb.opens)+' to '+wday(fb.closes)+'. '+(fb.note||'');}
+      else if(c>=0){head=c===0?'Closes today':'Open \u00b7 '+(c+1)+' days left';sub='Football window closes '+wday(fb.closes)+'. '+(fb.note||'');}
+      else{head='Window closed';sub='Football window ran '+day(fb.opens)+' to '+day(fb.closes)+'. Commitments can still come in.';}
+      win.innerHTML=`<b>Football portal</b><span class="cd">${esc(head)}</span><span>${esc(sub.trim())}</span>`;
+    }else win.innerHTML='<b>Transfer portal</b><span>Husker players coming and going.</span>';
+    const ps=(j.players||[]).filter(p=>p&&typeof p.name==='string'&&sports.includes(p.s));
+    const outs=ps.filter(p=>p.dir==='out'),ins=ps.filter(p=>p.dir==='in');
+    document.getElementById('out-n').textContent=outs.length;
+    document.getElementById('in-n').textContent=ins.length;
+    pout.innerHTML=outs.length?outs.map(row).join(''):'<li class="empty">No Huskers have announced a transfer yet.</li>';
+    pin.innerHTML=ins.length?ins.map(row).join(''):`<li class="empty">No additions yet.${fb&&daysTo(fb.opens)>0?' Football transfers can\u2019t commit until the window opens '+esc(wday(fb.opens))+'.':''}</li>`;
+    const ns=(j.news||[]).filter(okStory);
+    pnews.innerHTML=ns.length?`<div class="feed" style="grid-template-columns:minmax(0,1fr)">${ns.map(x=>card({...x,d:x.d.slice(0,10),p:''},false)).join('')}</div>`:'<p class="empty">No portal headlines from free outlets in the last three weeks.</p>';
+  }catch(e){
+    win.innerHTML='<b>Transfer portal</b><span>Couldn\u2019t load the tracker right now. Try refreshing.</span>';
+    pout.innerHTML='';pin.innerHTML='';pnews.innerHTML='';
+  }
 })();
 }
 </script>

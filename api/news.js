@@ -165,3 +165,6 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 's-maxage=600, stale-while-revalidate=3600');
   res.status(200).send(JSON.stringify({ updated: new Date().toISOString(), count: stories.length, stories }));
 };
+
+// Shared with api/portal.js so both use the same free-outlet rules.
+module.exports.lib = { FREE, BLOCKED, SITE_FILTER, HUSKER_SITES, NEBRASKA, OFF_TOPIC, OTHER, WOMENS_HOOPS, classify, decode, tag, hostOf, matches };
