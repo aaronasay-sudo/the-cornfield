@@ -1,11 +1,50 @@
 {
   "_howto": "Hand-kept list of Husker portal moves. dir: out (leaving Nebraska) or in (coming to Nebraska). status: Plans to enter, Entered, Committed, Signed, Withdrew. school: where an outgoing player is headed, or where an incoming player is from. u must be a free (no paywall) source. Football entries from CollegeFootballData are merged in automatically when CFBD_KEY is set; a name listed here wins.",
   "windows": [
-    { "s": "Football", "opens": "2027-01-04", "closes": "2027-01-13", "note": "Players whose teams are still in the College Football Playoff get five days after their last game." }
+    {
+      "s": "Football",
+      "opens": "2027-01-04",
+      "closes": "2027-01-13",
+      "note": "Players whose teams are still in the College Football Playoff get five days after their last game."
+    }
   ],
   "players": [
-    { "s": "Football", "dir": "out", "name": "Keelan Smith", "pos": "WR", "yr": "Jr.", "status": "Plans to enter", "school": "", "d": "2026-12-04", "src": "WOWT", "u": "https://www.wowt.com/2026/12/06/nebraska-football-2027-transfer-portal-tracker/" },
-    { "s": "Volleyball", "dir": "out", "name": "Ryan Hunter", "pos": "OPP", "yr": "So.", "status": "Entered", "school": "", "d": "2026-12-14", "src": "WOWT", "u": "https://www.wowt.com/2026/12/14/nebraska-volleyballs-ryan-hunter-enter-transfer-portal/" },
-    { "s": "Volleyball", "dir": "out", "name": "Skyler Pierce", "pos": "OH", "yr": "Jr.", "status": "Entered", "school": "", "d": "2026-12-14", "src": "WOWT", "u": "https://www.wowt.com/2026/12/15/junior-outside-hitter-skyler-pierce-leave-nebraska-volleyball/" }
+    {
+      "s": "Volleyball",
+      "dir": "out",
+      "name": "Ryan Hunter",
+      "pos": "OPP",
+      "yr": "So.",
+      "status": "Entered",
+      "school": "",
+      "d": "2026-12-14",
+      "src": "WOWT",
+      "u": "https://www.wowt.com/2026/12/14/nebraska-volleyballs-ryan-hunter-enter-transfer-portal/"
+    },
+    {
+      "s": "Volleyball",
+      "dir": "out",
+      "name": "Skyler Pierce",
+      "pos": "OH",
+      "yr": "Jr.",
+      "status": "Entered",
+      "school": "",
+      "d": "2026-12-14",
+      "src": "WOWT",
+      "u": "https://www.wowt.com/2026/12/15/junior-outside-hitter-skyler-pierce-leave-nebraska-volleyball/"
+    },
+    {
+      "s": "Football",
+      "dir": "out",
+      "name": "Keelan Smith",
+      "pos": "WR",
+      "yr": "Jr.",
+      "status": "Entered",
+      "school": "",
+      "d": "2026-12-04",
+      "src": "WOWT",
+      "u": "https://www.wowt.com/2026/12/06/nebraska-football-2027-transfer-portal-tracker/",
+      "stars": 3
+    }
   ]
 }
