@@ -74,11 +74,6 @@ a{color:inherit}
 .board:has(.tile:nth-child(3)) .tile{grid-template-columns:1fr}
 .board:has(.tile:nth-child(3)) .tile .tx{border:0;padding:0}
 .board:has(.tile:nth-child(3)) .tile .tx .last{font-size:13.5px}
-.tick{background:var(--black);color:#fff;padding-block:12px}
-.nx{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 24px;align-items:baseline}
-.nx h2{font-size:22px;margin:0;color:var(--red);grid-column:1/-1}
-.ev b{font:italic 800 17px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase;white-space:nowrap;margin-right:6px}
-.ev span{color:#c7c8ca;font-size:14.5px}
 main{padding-block:clamp(26px,4vw,48px)}
 .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
 .chip{font:700 16px/1 Barlow,sans-serif;min-height:44px;padding:0 18px;border-radius:3px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
@@ -184,7 +179,7 @@ h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decor
 .plains .r{fill:none;stroke:var(--red);stroke-opacity:.55;stroke-width:2;stroke-dasharray:3 7}
 .foot{background:var(--cream);color:var(--mute);font-size:14px;padding-block:22px;text-align:center}
 @media(max-width:760px){.feed{grid-template-columns:minmax(0,1fr)}.lead{grid-row:auto;margin-bottom:8px}}
-@media(max-width:600px){.tile{grid-template-columns:1fr}.tile .tx{border:0;padding:0}.tile .tx .last{font-size:13.5px}.nx{grid-template-columns:minmax(0,1fr);gap:3px}#q{max-width:none;margin-left:0}.board:has(.tile:nth-child(3)) .last{display:none}.board{gap:8px}.tile{padding:8px 9px 9px}.tile h3{font-size:14px}.rec .n{font-size:26px}.rank{font-size:12px;padding:4px 6px}.topin{min-height:52px}.tright{width:100%;justify-content:space-between}.upd{font-size:13px}}
+@media(max-width:600px){.tile{grid-template-columns:1fr}.tile .tx{border:0;padding:0}.tile .tx .last{font-size:13.5px}#q{max-width:none;margin-left:0}.board:has(.tile:nth-child(3)) .last{display:none}.board{gap:8px}.tile{padding:8px 9px 9px}.tile h3{font-size:14px}.rec .n{font-size:26px}.rank{font-size:12px;padding:4px 6px}.topin{min-height:52px}.tright{width:100%;justify-content:space-between}.upd{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.tile{animation:up .4s ease both}.tile:nth-child(2){animation-delay:.05s}.tile:nth-child(3){animation-delay:.1s}.tile:nth-child(4){animation-delay:.15s}@keyframes up{from{opacity:0;transform:translateY(10px)}}}
 </style>
 </head>
@@ -212,13 +207,6 @@ h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decor
 <section class="hero pad" aria-label="Scoreboard">
   <div class="wrap">
     <div class="board" id="board"></div>
-  </div>
-</section>
-
-<section class="tick pad">
-  <div class="wrap nx" id="nextup">
-    <h2 class="disp">Next up</h2>
-    <div class="ev"><b>Thu, Dec. 31 · 11 a.m.</b><span>Football vs. No. 19 Florida, ReliaQuest Bowl</span></div>
   </div>
 </section>
 
@@ -351,12 +339,6 @@ const okGame=g=>g&&typeof g.date==='string'&&typeof g.opp==='string';
       else if(x.s==='Football')lines.push(['Next','Bowl game to be announced']);
       return {s:x.s,rec:x.record,rank:x.rank?'No. '+x.rank:'',lines};
     }));
-    const ups=list.filter(x=>okGame(x.next)).map(x=>({s:x.s,g:x.next})).sort((a,b)=>a.g.date.localeCompare(b.g.date)).slice(0,4);
-    const fb=list.find(x=>x.s==='Football');
-    const box=document.getElementById('nextup');
-    const items=ups.map(u=>`<div class="ev"><b>${esc(dayOf(u.g.date))}${u.g.timeValid?' \u00b7 '+esc(timeOf(u.g.date)):''}</b><span>${esc(u.s)} ${esc(opp(u.g))}${u.g.note?', '+esc(tidy(u.g.note)):''}</span></div>`);
-    if(fb&&!okGame(fb.next)&&items.length<4)items.push('<div class="ev"><b>Bowl game</b><span>Football matchup and date to be announced</span></div>');
-    if(items.length)box.innerHTML='<h2 class="disp">Next up</h2>'+items.join('');
   }catch(e){}
 })();
 // Refresh: a button for the home-screen app (no browser reload there), and an
