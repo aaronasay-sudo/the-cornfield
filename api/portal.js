@@ -85,9 +85,12 @@ const NEWS_QUERIES = [
 async function portalNews(players) {
   // A headline naming a player on the tracker takes that player's sport.
   const named = title => { const t = title.toLowerCase(); const p = players.find(x => t.includes(x.name.toLowerCase())); return p ? p.s : null; };
-  const lists = await Promise.all(NEWS_QUERIES.map(async ({ s, q }) => {
+  // Google ignores the date limit when the long site list is in the query, so also run each
+  // search for the last 3 days without it (the FREE check below still applies).
+  const runs = [...NEWS_QUERIES.map(x => ({ ...x, sites: true, days: MAX_AGE_DAYS })), ...NEWS_QUERIES.map(x => ({ ...x, sites: false, days: 3 }))];
+  const lists = await Promise.all(runs.map(async ({ s, q, sites, days }) => {
     const r = await get('https://news.google.com/rss/search?q=' +
-      encodeURIComponent(q + ' ' + SITE_FILTER + ' when:' + MAX_AGE_DAYS + 'd') + '&hl=en-US&gl=US&ceid=US:en');
+      encodeURIComponent(q + (sites ? ' ' + SITE_FILTER : '') + ' when:' + days + 'd') + '&hl=en-US&gl=US&ceid=US:en');
     if (!r) return [];
     const xml = await r.text();
     const out = [];

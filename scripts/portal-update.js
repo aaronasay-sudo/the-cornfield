@@ -57,8 +57,11 @@ async function get(url, opts = {}) {
 }
 
 async function headlines() {
-  const lists = await Promise.all(QUERIES.map(async ({ s, q }) => {
-    const r = await get('https://news.google.com/rss/search?q=' + encodeURIComponent(q + ' ' + SITE_FILTER + ' when:' + DAYS + 'd') + '&hl=en-US&gl=US&ceid=US:en');
+  // Google ignores the date limit when the long site list is in the query, so also run each
+  // search for the last 3 days without it (the FREE check below still applies).
+  const runs = [...QUERIES.map(x => ({ ...x, sites: true, days: DAYS })), ...QUERIES.map(x => ({ ...x, sites: false, days: 3 }))];
+  const lists = await Promise.all(runs.map(async ({ s, q, sites, days }) => {
+    const r = await get('https://news.google.com/rss/search?q=' + encodeURIComponent(q + (sites ? ' ' + SITE_FILTER : '') + ' when:' + days + 'd') + '&hl=en-US&gl=US&ceid=US:en');
     if (!r) return [];
     const xml = await r.text();
     const out = [];
