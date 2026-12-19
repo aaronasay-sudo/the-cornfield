@@ -31,16 +31,21 @@ const SPORTS = [
 const MAX_AGE_DAYS = 10;
 
 // Decide the sport from the headline itself; the search it came from is only a fallback.
-const OTHER = /wrestl|softball|baseball|soccer|golf|track and field|cross country|swim|diving|gymnast|bowling|tennis|rifle|beach volleyball/i;
+const OTHER = /flag football|wrestl|softball|baseball|soccer|golf|track and field|cross country|swim|diving|gymnast|bowling|tennis|rifle|beach volleyball/i;
 const WOMENS_HOOPS = /women'?s (basketball|hoops)|amy williams|natalie potts|britt prince|logan nissley|jessica petrie/i;
-const HOOPS = /basketball|hoops|hoiberg|nebrasketball|pinnacle bank arena/i;
-const VOLLEY = /volleyball|busboom|harper murray|john cook arena|bob devaney/i;
-const FOOTBALL = /football|rhule|bowl|kinnick|coordinator|recruit|commit|portal|raiola|colandrea|blackshirt|memorial stadium|signing day/i;
+const HOOPS = /basketball|hoops|hoiberg|nebrasketball|pinnacle bank arena|sandfort|frager|march madness|ncaa tournament|3-point|three-point|\b(?:[6-9]\d|1[0-4]\d)-(?:[4-9]\d|1[0-4]\d)\b/i;
+const VOLLEY = /volleyball|busboom|harper murray|john cook arena|bob devaney|\bavca\b|setter|outside hitter|middle blocker|libero|\blovb\b|supernovas|bergen reilly|andi jackson|choboy|skyler pierce|ryan hunter|(?:three|four|five)-set|sweep|regional (?:semi)?final/i;
+const FOOTBALL = /football|rhule|bowl|kinnick|coordinator|recruit|commit|portal|raiola|colandrea|blackshirt|memorial stadium|signing day|\b(?:oc|dc|qb|cfp|wr|rb|te|ol|dl|lb|db|cb|edge)\b|quarterback|receiver|lineman|linebacker|tight end|running back|cornerback|safety|kicker|punter|offense|offensive|defense|defensive|touchdown|playoff|signee|pryce tracy|aurich|dannen|reliaquest|spring game|depth chart/i;
 
 // Husker-only outlets are always on topic; for general outlets the headline must be about Nebraska.
 const HUSKER_SITES = ['huskers.com', 'cornnation.com', 'huskercorner.com', 'cornhuskerswire.usatoday.com', 'dailynebraskan.com', 'huskermax.com'];
 const NEBRASKA = /nebraska|husker|cornhusker|big red|nebrasketball|rhule|hoiberg|busboom|harper murray|raiola|memorial stadium|john cook arena/i;
-const OFF_TOPIC = /high school|prep football|state rankings/i;
+const OFF_TOPIC = /high school|prep football|state rankings|girls basketball|boys basketball/i;
+// Section pages, shop listings and the like that sometimes come through as stories.
+const JUNK = /^home page|^nebraska cornhuskers on si$|news, stats & fan|t-shirt|jersey for sale|\bschedule$|^gallery:|tickets|latest prices|stats & leaders|odds,|betting|prediction, pick/i;
+// A headline with no sport words of its own can take the sport of the search it came from,
+// but only if that search was the only one to find it and the headline is clearly about the Huskers.
+const HUSKER_WORDS = /husker|cornhusker|nebrasketball|big red/i;
 
 function classify(title, fallback) {
   if (OTHER.test(title) || WOMENS_HOOPS.test(title)) return null;
@@ -65,9 +70,9 @@ const tag = (xml, name) => {
 const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 const matches = (host, list) => list.some(d => host === d || host.endsWith('.' + d));
 
-async function fetchSport({ s, q, drop }) {
+async function fetchSport({ s, q, drop }, days = MAX_AGE_DAYS, sites = true) {
   const url = 'https://news.google.com/rss/search?q=' +
-    encodeURIComponent(q + ' ' + SITE_FILTER + ' when:' + MAX_AGE_DAYS + 'd') +
+    encodeURIComponent(q + (sites ? ' ' + SITE_FILTER : '') + ' when:' + days + 'd') +
     '&hl=en-US&gl=US&ceid=US:en';
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 6000);
@@ -86,14 +91,17 @@ async function fetchSport({ s, q, drop }) {
       if (!host || !matches(host, FREE) || matches(host, BLOCKED)) continue;
       let title = tag(item, 'title');
       if (srcName && title.endsWith(' - ' + srcName)) title = title.slice(0, -(srcName.length + 3));
-      if (!title || /\.(pdf|docx?|xlsx?)$/i.test(title) || OFF_TOPIC.test(title)) continue;
+      if (!title || /\.(pdf|docx?|xlsx?)$/i.test(title) || OFF_TOPIC.test(title) || JUNK.test(title)) continue;
       if (!matches(host, HUSKER_SITES) && !NEBRASKA.test(title)) continue;
-      const sport = classify(title, drop.test(title) ? null : s);
-      if (!sport) continue;
+      if (OTHER.test(title) || WOMENS_HOOPS.test(title) || /women/i.test(title)) continue;
+      let sport = classify(title);
+      // Unclassified: remember which search found it; the handler decides below.
+      const maybe = !sport && !drop.test(title) && (matches(host, HUSKER_SITES) || HUSKER_WORDS.test(title)) ? s : null;
+      if (!sport && !maybe) continue;
       const when = new Date(tag(item, 'pubDate'));
       if (isNaN(when) || Date.now() - when > MAX_AGE_DAYS * 864e5) continue;
       if (!link.startsWith('https://')) continue;
-      out.push({ s: sport, h: title, src: srcName || host, u: link, d: when.toISOString(), p: '' });
+      out.push({ s: sport, maybe, h: title, src: srcName || host, u: link, d: when.toISOString(), p: '' });
     }
     return out;
   } catch {
@@ -147,7 +155,22 @@ async function fetchOn3() {
 }
 
 module.exports = async (req, res) => {
-  const lists = await Promise.all([...SPORTS.map(fetchSport), fetchOn3()]);
+  // Google returns its 100 most relevant results and quietly ignores the date limit when the
+  // query carries the long site list, so brand-new stories can miss the cut. A second search per
+  // sport covers just the last two days without the site list; the FREE check below still applies.
+  const lists = await Promise.all([...SPORTS.map(x => fetchSport(x)), ...SPORTS.map(x => fetchSport(x, 2, false)), fetchOn3()]);
+  // Headlines that named no sport: keep one only if exactly one sport's search found it.
+  const found = new Map();
+  for (const list of lists) for (const x of list) if (!x.s) {
+    const k = x.h.toLowerCase();
+    (found.get(k) || found.set(k, new Set()).get(k)).add(x.maybe);
+  }
+  for (const list of lists) for (let i = list.length - 1; i >= 0; i--) {
+    const x = list[i];
+    if (x.s) { delete x.maybe; continue; }
+    const by = found.get(x.h.toLowerCase());
+    if (by && by.size === 1) { x.s = x.maybe; delete x.maybe; } else list.splice(i, 1);
+  }
   const seen = new Set();
   const stories = [];
   for (const list of lists) {
