@@ -31,7 +31,9 @@ const RE = {
   enter: new RegExp(NAME2 + ' (' + ci('enters|entered|has entered|is entering|entering|to enter|will enter|plans to enter|intends to enter|set to enter|expected to enter|announces (?:he|she|they) (?:will|is) enter(?:ing)?') + ')\\b'),
   inbound: new RegExp(SCHOOL + ' ' + ci('transfer') + ' ' + NAME2 + ' ' + ci('commits to|commit to|signs with|picks|chooses|lands at') + ' (?:Nebraska|' + ci('the huskers|huskers') + ')'),
   inbound2: new RegExp('(?:Nebraska|' + ci('huskers') + ') ' + ci('lands|land|adds|add|gets|get|nabs|secures') + ' (?:' + ci('commitment from|commit from|pledge from') + ' )?' + SCHOOL + ' ' + ci('transfer') + ' (?:[A-Z]{1,3} )?' + NAME2),
-  commit: new RegExp(NAME2 + ' ' + ci('commits to|commit to|signs with|transfers to|announces commitment to|picks|chooses') + ' ' + SCHOOL + '(?=$|[,:;!?]| for | after | over | as | in | from | - )'),
+  commit: new RegExp(NAME2 + ' (?:' + ci('is|will|set to|has') + ' )?' + ci('commits to|committed to|commit to|commiting to|committing to|signs with|signed with|transfers to|transferring to|transfer to|announces commitment to|announces transfer to|heads to|headed to|heading to|lands at|lands with|joins|picks|chooses') + ' ' + SCHOOL + '(?=$|[,:;!?]| for | after | over | as | in | from | - )'),
+  // Told from the new school's side: "Minnesota adds former Nebraska outside hitter Skyler Pierce".
+  dest: new RegExp(SCHOOL + ' ' + ci('adds|lands|gets|signs|nabs|secures|picks up|lands commitment from|gets commitment from') + ' (?:[A-Za-z]+ ){0,2}?(?:Nebraska|' + ci('husker') + ') (?:[A-Za-z]+ ){0,3}?' + NAME2 + '(?=$|[,:;!?]| - | to | for | from | as )'),
   withdraw: new RegExp(NAME2 + ' (' + ci('withdraws|withdrawing|pulls name|removes name|returning to nebraska|will return to nebraska|returns to nebraska|staying at nebraska|stays at nebraska') + ')')
 };
 // Headlines about other schools' players Nebraska is chasing, not Huskers leaving.
@@ -95,6 +97,10 @@ function readMove(x, known) {
   if ((m = h.match(RE.inbound)) || (m = h.match(RE.inbound2))) {
     const school = clean(m[1]), name = clean(m[2]);
     if (okName(name) && !isNebraska(school) && /transfer/i.test(h)) return { s: x.s, dir: 'in', name, status: 'Committed', school, pos: posOf(h) };
+  }
+  if ((m = h.match(RE.dest))) {
+    const school = clean(m[1]).replace(/\s+(?:Volleyball|Football|Basketball|Men's Basketball|Hoops)$/i, ''), name = clean(m[2]);
+    if (okName(name) && !isNebraska(school)) return { s: x.s, dir: 'out', name, status: 'Committed', school, pos: posOf(h) };
   }
   if ((m = h.match(RE.commit))) {
     const name = clean(m[1]), school = clean(m[2]);
@@ -169,6 +175,28 @@ function apply(data, move, from, log) {
   if (JSON.stringify(p) !== before) log.push(`~ ${p.s} ${p.name}: ${p.status}${p.school ? ' (' + p.school + ')' : ''}  [${from.h || 'CFBD'}]`);
 }
 
+// Headlines that look like a portal move but couldn't be read: a tracked player's name next to a
+// move word, or a "Nebraska transfer" story with no name in it. Only recent ones, so old news
+// doesn't flood in. scripts/portal-flag.js turns these into GitHub issues.
+const MOVE_WORD = /commit|transfer|sign|join|heads? to|headed|heading|lands?\b|picks|chooses|destination|withdr|return|adds|staying|portal/i;
+const NO_NAME = /(?:former|ex-)\s*(?:nebraska|husker)|nebraska transfer|husker transfer/i;
+function needsLook(news, data) {
+  const recent = Date.now() - 3 * 864e5;
+  const names = data.players.map(p => p.name);
+  const known = new Map(data.players.map(p => [p.name.toLowerCase().replace(/[^a-z]/g, ''), p]));
+  return news.filter(x => {
+    if (new Date(x.d + 'T23:59:59Z') < recent || !MOVE_WORD.test(x.h)) return false;
+    if (readMove(x, known)) return false;
+    const low = x.h.toLowerCase();
+    return names.some(n => low.includes(n.toLowerCase())) || NO_NAME.test(x.h);
+  }).map(({ h, u, src, d }) => ({ h, u, src, d }));
+}
+function writeReview(list) {
+  const out = process.env.PORTAL_REVIEW;
+  if (list.length) console.log('Needs a look:\n' + list.map(x => '? ' + x.h + '  [' + x.src + ']').join('\n'));
+  if (out) fs.writeFileSync(out, JSON.stringify(list, null, 2));
+}
+
 async function main() {
   const data = JSON.parse(fs.readFileSync(FILE, 'utf8'));
   const log = [];
@@ -184,6 +212,7 @@ async function main() {
     apply(data, mv, x, log);
   }
   for (const p of await cfbd()) apply(data, p, { d: p.d }, log);
+  writeReview(news.length ? needsLook(news, data) : [{ h: 'The portal tracker read no headlines this run (news search may be down)', u: '', src: '', d: new Date().toISOString().slice(0, 10) }]);
   if (!log.length) { console.log('No changes.'); return; }
   data.players.sort((a, b) => (b.d || '').localeCompare(a.d || '') || a.name.localeCompare(b.name));
   fs.writeFileSync(FILE, JSON.stringify(data, null, 2) + '\n');

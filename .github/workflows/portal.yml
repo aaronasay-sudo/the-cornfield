@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: portal-update
@@ -23,7 +24,14 @@ jobs:
       - name: Look for new portal moves
         env:
           CFBD_KEY: ${{ secrets.CFBD_KEY }}
+          PORTAL_REVIEW: ${{ runner.temp }}/portal-review.json
         run: node scripts/portal-update.js
+      - name: Flag headlines it couldn't read
+        continue-on-error: true
+        env:
+          PORTAL_REVIEW: ${{ runner.temp }}/portal-review.json
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/portal-flag.js
       - name: Save changes
         run: |
           if git diff --quiet api/_portal.json; then
