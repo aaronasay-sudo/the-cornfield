@@ -185,7 +185,7 @@ module.exports = async (req, res) => {
   }
   stories.sort((a, b) => b.d.localeCompare(a.d));
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.setHeader('Cache-Control', 's-maxage=600, stale-while-revalidate=3600');
+  res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=900');
   res.status(200).send(JSON.stringify({ updated: new Date().toISOString(), count: stories.length, stories }));
 };
 
