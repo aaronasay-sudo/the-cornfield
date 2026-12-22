@@ -152,6 +152,9 @@ h2 a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decor
 .plist{list-style:none;margin:0;padding:0}
 .pl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;border-top:2px solid var(--rule);padding:12px 0}
 .pl:first-child{border-top:0}
+.pg h3{margin:14px 0 0;font:italic 800 20px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--redk)}
+.pg+.pg h3{border-top:2px solid var(--ink);padding-top:14px;margin-top:4px}
+.pg ul{list-style:none;margin:0;padding:0}
 .pl .nm{font:700 19px/1.25 Barlow,sans-serif}
 .pl .nm small{font-weight:500;font-size:16px;color:var(--mute);margin-left:6px}
 .pl .stars{color:var(--redk);font-size:14.5px;letter-spacing:1px;margin-left:6px}
@@ -429,13 +432,15 @@ const stamp=d=>new Date(d).toLocaleString('en-US',{weekday:'long',month:'short',
     const st=String(p.status||'');
     const cls=/commit|sign/i.test(st)?'st c':/withdr/i.test(st)?'st w':'st';
     const where=p.school?(p.dir==='out'?'To '+p.school:'From '+p.school):'';
-    const bits=[`<span class="tag">${esc(p.s)}</span>`];
+    const bits=[];
     if(where)bits.push(`<span>${esc(where)}</span>`);
     if(p.d)bits.push(`<span>${esc(day(p.d))}</span>`);
     if(p.u&&/^https:\/\//.test(p.u))bits.push(`<a href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.src||'Source')}</a>`);
     const stars=p.stars?`<span class="stars" aria-label="${p.stars} stars">${'\u2605'.repeat(Math.min(5,p.stars))}</span>`:'';
     return `<li class="pl"><div class="nm">${esc(p.name)}<small>${esc([p.pos,p.yr].filter(Boolean).join(' \u00b7 '))}</small>${stars}</div><span class="${cls}">${esc(st)}</span><div class="meta">${bits.join('')}</div></li>`;
   };
+  // One heading per sport that has a move; newest first within each.
+  const bySport=l=>sports.map(s=>[s,l.filter(p=>p.s===s)]).filter(([,g])=>g.length).map(([s,g])=>`<li class="pg"><h3>${esc(s)}</h3><ul>${g.map(row).join('')}</ul></li>`).join('');
   try{
     const ctrl=new AbortController(),t=setTimeout(()=>ctrl.abort(),9000);
     const r=await fetch('/api/portal',{signal:ctrl.signal});clearTimeout(t);
@@ -457,8 +462,8 @@ const stamp=d=>new Date(d).toLocaleString('en-US',{weekday:'long',month:'short',
     const outs=ps.filter(p=>p.dir==='out'),ins=ps.filter(p=>p.dir==='in');
     document.getElementById('out-n').textContent=outs.length;
     document.getElementById('in-n').textContent=ins.length;
-    pout.innerHTML=outs.length?outs.map(row).join(''):'<li class="empty">No Huskers have announced a transfer yet.</li>';
-    pin.innerHTML=ins.length?ins.map(row).join(''):`<li class="empty">No additions yet.${fb&&daysTo(fb.opens)>0?' Football transfers can\u2019t commit until the window opens '+esc(wday(fb.opens))+'.':''}</li>`;
+    pout.innerHTML=outs.length?bySport(outs):'<li class="empty">No Huskers have announced a transfer yet.</li>';
+    pin.innerHTML=ins.length?bySport(ins):`<li class="empty">No additions yet.${fb&&daysTo(fb.opens)>0?' Football transfers can\u2019t commit until the window opens '+esc(wday(fb.opens))+'.':''}</li>`;
     const ns=(j.news||[]).filter(okStory);
     pnews.innerHTML=ns.length?`<div class="feed" style="grid-template-columns:minmax(0,1fr)">${ns.map(x=>card({...x,d:x.d.slice(0,10),p:''},false)).join('')}</div>`:'<p class="empty">No portal headlines from free outlets in the last three weeks.</p>';
   }catch(e){
