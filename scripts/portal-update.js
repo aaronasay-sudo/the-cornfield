@@ -23,8 +23,10 @@ const QUERIES = [
 ];
 
 const W = "[A-Z][A-Za-z'’.-]+";
+// Surnames of more than one word: Riley Van Poppel, Amon-Ra St. Brown, Juan De La Cruz.
+const PARTICLE = '(?:Van|Von|Vander|Vande|Der|Den|De|Del|Della|Di|Da|Dos|Du|La|Le|St\\.?|Ste\\.?|Ter|Ten)';
 const NAME = `(${W}(?: ${W})?(?: (?:Jr\\.|Sr\\.|II|III|IV))?)`;
-const NAME2 = `(${W} ${W}(?: (?:Jr\\.|Sr\\.|II|III|IV))?)`; // at least two words
+const NAME2 = `(${W} (?:${PARTICLE} )*${W}(?: (?:Jr\\.|Sr\\.|II|III|IV))?)`; // at least two words
 const SCHOOL = "([A-Z][A-Za-z&.'’ -]*?[A-Za-z.])";
 const ci = s => '(?:' + s.replace(/[a-z]/g, c => '[' + c + c.toUpperCase() + ']') + ')'; // case-insensitive verbs, case-sensitive names
 const RE = {
@@ -42,9 +44,11 @@ const NOT_A_NAME = /^(?:Nebraska|Husker|Huskers|Cornhusker|Big Ten|Big Red|Trans
 const POSWORD = [[/quarterback/i, 'QB'], [/running back/i, 'RB'], [/wide receiver|receiver/i, 'WR'], [/tight end/i, 'TE'], [/offensive lineman|offensive tackle/i, 'OL'], [/defensive lineman|defensive tackle/i, 'DL'], [/defensive end|edge rusher/i, 'EDGE'], [/linebacker/i, 'LB'], [/cornerback/i, 'CB'], [/safety/i, 'S'], [/defensive back/i, 'DB'], [/kicker/i, 'K'], [/punter/i, 'P'], [/outside hitter/i, 'OH'], [/opposite/i, 'OPP'], [/middle blocker/i, 'MB'], [/setter/i, 'S'], [/libero/i, 'L'], [/point guard/i, 'PG'], [/guard/i, 'G'], [/forward/i, 'F'], [/center/i, 'C']];
 const POSABBR = /\b(QB|RB|WR|TE|OL|OT|IOL|DL|DT|DE|EDGE|LB|DB|CB|OH|OPP|MB)\b/;
 const posOf = t => { const a = t.match(POSABBR); if (a) return a[1]; for (const [re, p] of POSWORD) if (re.test(t)) return p; return ''; };
-const clean = n => n.replace(/[’']s$/, '').trim();
+const clean = n => n.replace(/[’']s$/, '').replace(/^(?:QB|RB|WR|TE|OL|OT|IOL|DL|DT|DE|EDGE|LB|DB|CB|OH|OPP|MB) /, '').trim();
 const ROLE = /\b(?:Defensive|Offensive|Lineman|Linemen|Linebacker|Receiver|Quarterback|Back|Guard|Forward|Center|Kicker|Punter|Hitter|Setter|Blocker|Libero|Twins|Brothers|Star|Coach|Coordinator|Transfer|Outfielder|Pitcher)\b/;
-const okName = n => n && n.length <= 40 && !NOT_A_NAME.test(n) && !ROLE.test(n);
+// "Van Poppel" alone is a surname, not a full name; skip it rather than list the player twice.
+const SURNAME_ONLY = new RegExp('^' + PARTICLE + ' (?:' + PARTICLE + ' )*' + W + '$');
+const okName = n => n && !SURNAME_ONLY.test(n) && n.length <= 40 && !NOT_A_NAME.test(n) && !ROLE.test(n);
 const key = p => p.s + '|' + p.name.toLowerCase().replace(/[^a-z]/g, '');
 const rank = st => /withdr/i.test(st) ? 9 : /sign/i.test(st) ? 3 : /commit/i.test(st) ? 2 : /entered/i.test(st) ? 1 : 0;
 const isNebraska = s => /^(?:nebraska|the huskers|huskers|cornhuskers)$/i.test(s.trim());
@@ -152,6 +156,13 @@ async function cfbd() {
     }).filter(p => p.name);
 }
 
+// Nobody is officially in the portal before their sport's window opens, whatever a headline or
+// the data feed says, so an early "Entered" is really "Plans to enter".
+function beforeWindow(data, move, day) {
+  const w = (data.windows || []).find(x => x.s === move.s);
+  return w && move.status === 'Entered' && day < w.opens ? { ...move, status: 'Plans to enter' } : move;
+}
+
 function apply(data, move, from, log) {
   const k = key(move);
   const i = data.players.findIndex(p => key(p) === k);
@@ -209,9 +220,10 @@ async function main() {
     // A name already on the list keeps its sport (headlines often don't say which).
     const same = data.players.find(p => p.name.toLowerCase().replace(/[^a-z]/g, '') === mv.name.toLowerCase().replace(/[^a-z]/g, ''));
     if (same) mv.s = same.s;
-    apply(data, mv, x, log);
+    apply(data, beforeWindow(data, mv, x.d), x, log);
   }
-  for (const p of await cfbd()) apply(data, p, { d: p.d }, log);
+  const today = new Date().toISOString().slice(0, 10);
+  for (const p of await cfbd()) apply(data, beforeWindow(data, p, today), { d: p.d }, log);
   writeReview(news.length ? needsLook(news, data) : [{ h: 'The portal tracker read no headlines this run (news search may be down)', u: '', src: '', d: new Date().toISOString().slice(0, 10) }]);
   if (!log.length) { console.log('No changes.'); return; }
   data.players.sort((a, b) => (b.d || '').localeCompare(a.d || '') || a.name.localeCompare(b.name));
@@ -220,4 +232,4 @@ async function main() {
 }
 
 if (require.main === module) main();
-module.exports = { readMove };
+module.exports = { readMove, beforeWindow, apply };
