@@ -30,7 +30,7 @@ const NAME2 = `(${W} (?:${PARTICLE} )*${W}(?: (?:Jr\\.|Sr\\.|II|III|IV))?)`; // 
 const SCHOOL = "([A-Z][A-Za-z&.'’ -]*?[A-Za-z.])";
 const ci = s => '(?:' + s.replace(/[a-z]/g, c => '[' + c + c.toUpperCase() + ']') + ')'; // case-insensitive verbs, case-sensitive names
 const RE = {
-  enter: new RegExp(NAME2 + ' (' + ci('enters|entered|has entered|is entering|entering|to enter|will enter|plans to enter|intends to enter|set to enter|expected to enter|announces (?:he|she|they) (?:will|is) enter(?:ing)?') + ')\\b'),
+  enter: new RegExp(NAME2 + ' (' + ci('enters|entered|has entered|is entering|entering|to enter|will enter|plans to enter|intends to enter|set to enter|expected to enter|announces (?:he|she|they) (?:will|is) enter(?:ing)?|(?:announces|announced|declares) (?:his |her |their )?(?:intent|intention|intentions|plans|decision) to enter') + ')\\b'),
   inbound: new RegExp(SCHOOL + ' ' + ci('transfer') + ' ' + NAME2 + ' ' + ci('commits to|commit to|signs with|picks|chooses|lands at') + ' (?:Nebraska|' + ci('the huskers|huskers') + ')'),
   inbound2: new RegExp('(?:Nebraska|' + ci('huskers') + ') ' + ci('lands|land|adds|add|gets|get|nabs|secures') + ' (?:' + ci('commitment from|commit from|pledge from') + ' )?' + SCHOOL + ' ' + ci('transfer') + ' (?:[A-Z]{1,3} )?' + NAME2),
   commit: new RegExp(NAME2 + ' (?:' + ci('is|will|set to|has') + ' )?' + ci('commits to|committed to|commit to|commiting to|committing to|signs with|signed with|transfers to|transferring to|transfer to|announces commitment to|announces transfer to|heads to|headed to|heading to|lands at|lands with|joins|picks|chooses') + ' ' + SCHOOL + '(?=$|[,:;!?]| for | after | over | as | in | from | - )'),
@@ -48,8 +48,12 @@ const clean = n => n.replace(/[’']s$/, '').replace(/^(?:QB|RB|WR|TE|OL|OT|IOL|
 const ROLE = /\b(?:Defensive|Offensive|Lineman|Linemen|Linebacker|Receiver|Quarterback|Back|Guard|Forward|Center|Kicker|Punter|Hitter|Setter|Blocker|Libero|Twins|Brothers|Star|Coach|Coordinator|Transfer|Outfielder|Pitcher)\b/;
 // "Van Poppel" alone is a surname, not a full name; skip it rather than list the player twice.
 const SURNAME_ONLY = new RegExp('^' + PARTICLE + ' (?:' + PARTICLE + ' )*' + W + '$');
-const okName = n => n && !SURNAME_ONLY.test(n) && n.length <= 40 && !NOT_A_NAME.test(n) && !ROLE.test(n);
-const key = p => p.s + '|' + p.name.toLowerCase().replace(/[^a-z]/g, '');
+// "Jacory Barney Jr. Announces Intent to Enter": headline words are never part of a name.
+const HEADLINE_WORD = /\b(?:Announces?|Announced|Intent|Intention|Intentions|Intends|Plans?|Planning|Decision|Decides|Declares|Enters?|Entering|Expected|Reportedly|Officially|Will|Set)\b/i;
+const okName = n => n && !HEADLINE_WORD.test(n) && !SURNAME_ONLY.test(n) && n.length <= 40 && !NOT_A_NAME.test(n) && !ROLE.test(n);
+// Same player with or without the suffix: "Jacory Barney" is "Jacory Barney Jr."
+const norm = n => n.replace(/\s+(?:Jr\.?|Sr\.?|II|III|IV)$/i, '').toLowerCase().replace(/[^a-z]/g, '');
+const key = p => p.s + '|' + norm(p.name);
 const rank = st => /withdr/i.test(st) ? 9 : /sign/i.test(st) ? 3 : /commit/i.test(st) ? 2 : /entered/i.test(st) ? 1 : 0;
 const isNebraska = s => /^(?:nebraska|the huskers|huskers|cornhuskers)$/i.test(s.trim());
 
@@ -110,7 +114,7 @@ function readMove(x, known) {
     const name = clean(m[1]), school = clean(m[2]);
     if (!okName(name)) return null;
     if (isNebraska(school)) return /transfer/i.test(h) ? { s: x.s, dir: 'in', name, status: 'Committed', school: '', pos: posOf(h) } : null;
-    const k = known.get(name.toLowerCase().replace(/[^a-z]/g, ''));
+    const k = known.get(norm(name));
     if (k && k.dir === 'out') return { s: x.s, dir: 'out', name, status: 'Committed', school, pos: posOf(h) };
     // A former Husker committing elsewhere we hadn't tracked yet.
     if (/former (?:nebraska|husker)|nebraska transfer|husker transfer/i.test(h)) return { s: x.s, dir: 'out', name, status: 'Committed', school, pos: posOf(h) };
@@ -119,7 +123,7 @@ function readMove(x, known) {
   if (!/portal|return/i.test(h)) return null;
   if ((m = h.match(RE.withdraw))) {
     const name = clean(m[1]);
-    if (okName(name) && known.has(name.toLowerCase().replace(/[^a-z]/g, ''))) return { s: x.s, dir: 'out', name, status: 'Withdrew', school: '' };
+    if (okName(name) && known.has(norm(name))) return { s: x.s, dir: 'out', name, status: 'Withdrew', school: '' };
     return null;
   }
   if ((m = h.match(RE.enter)) && /portal/i.test(h) && !RECRUITING.test(h)) {
@@ -127,7 +131,7 @@ function readMove(x, known) {
     if (!okName(name)) return null;
     // Must read as a Husker: the headline names Nebraska, or it's a Husker-only outlet's story.
     if (!/nebraska|husker/i.test(h) && !HUSKER_SITES.some(d => x.src.toLowerCase().includes(d.split('.')[0]))) return null;
-    const plan = /to enter|will enter|plans|intends|set to|expected|announces/i.test(m[2]);
+    const plan = /to enter|will enter|plans|intends|set to|expected|announce|declare/i.test(m[2]);
     return { s: x.s, dir: 'out', name, status: plan ? 'Plans to enter' : 'Entered', school: '', pos: posOf(h) };
   }
   return null;
@@ -194,7 +198,7 @@ const NO_NAME = /(?:former|ex-)\s*(?:nebraska|husker)|nebraska transfer|husker t
 function needsLook(news, data) {
   const recent = Date.now() - 3 * 864e5;
   const names = data.players.map(p => p.name);
-  const known = new Map(data.players.map(p => [p.name.toLowerCase().replace(/[^a-z]/g, ''), p]));
+  const known = new Map(data.players.map(p => [norm(p.name), p]));
   return news.filter(x => {
     if (new Date(x.d + 'T23:59:59Z') < recent || !MOVE_WORD.test(x.h)) return false;
     if (readMove(x, known)) return false;
@@ -214,11 +218,11 @@ async function main() {
   const news = await headlines();
   console.log(`Read ${news.length} headlines.`);
   for (const x of news) {
-    const known = new Map(data.players.map(p => [p.name.toLowerCase().replace(/[^a-z]/g, ''), p]));
+    const known = new Map(data.players.map(p => [norm(p.name), p]));
     const mv = readMove(x, known);
     if (!mv) continue;
     // A name already on the list keeps its sport (headlines often don't say which).
-    const same = data.players.find(p => p.name.toLowerCase().replace(/[^a-z]/g, '') === mv.name.toLowerCase().replace(/[^a-z]/g, ''));
+    const same = data.players.find(p => norm(p.name) === norm(mv.name));
     if (same) mv.s = same.s;
     apply(data, beforeWindow(data, mv, x.d), x, log);
   }
